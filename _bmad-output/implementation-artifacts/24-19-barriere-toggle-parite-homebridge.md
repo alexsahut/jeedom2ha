@@ -134,6 +134,7 @@ Pas de bouton stop dans HA (`payload_stop: null`), `STOP` reçu refusé `missing
 - [ ] Task 5 — Documentation (AC11) — `docs/fr_FR/index.md` (tableau « Portails et portes de garage », ligne bascule) et `docs/fr_FR/changelog_beta.md` (entrée datée) ; garde 25.4 si une ligne figée change (`tests/unit/test_story_25_4_non_regression.node.test.js`, lignes remplacées déclarées `REPLACED_BY_24_19`).
 
 - [ ] Task 6 — Preuve terrain (clawcode, avec Alexandre présent ; après relecture de la PR par ClaudeBox, fusion et déploiement par `scripts/deploy-to-box.sh`) — **aucun ordre au portail sans Alexandre**
+  - [ ] 6.0 Préalable bloquant : capteur d'ouverture réparé (4539 de nouveau vivant) et scénario 112 déclenché une seule fois par appui (voir Dev Notes « Défauts de l'installation »). Sinon, ne pas lancer la preuve.
   - [ ] 6.1 Avant : relever la version déployée (md5 des fichiers touchés), l'état 4543, la variable `stop`, l'état de `cover.jeedom2ha_496` dans HA et le journal du démon.
   - [ ] 6.2 Portail **fermé** (0) : OPEN depuis HA sur l'iPad → une bascule 4542, `command_executed`, mouvement puis `open`, capteur indépendant concordant ; puis CLOSE → une bascule, `closing` puis `closed`. Aucune ligne `send_barrier_toggle_uncertain` (états sûrs).
   - [ ] 6.3 Ensuite seulement, un cas **253** (créé par Alexandre selon sa procédure habituelle) : relever `stop` **avant** l'ordre ; envoyer l'ordre depuis HA ; attendu côté plugin : ligne `send_barrier_toggle_uncertain` puis `command_executed`, aucun `refuse_barrier_order`. Côté portail : le mouvement décidé par le scénario. **Si `stop` n'a pas de mémoire valable et que le portail ne bouge pas, c'est le scénario qui n'envoie rien, pas un refus du plugin** : le consigner tel quel, la preuve du plugin reste acquise par le journal.
@@ -164,6 +165,13 @@ Pas de bouton stop dans HA (`payload_stop: null`), `STOP` reçu refusé `missing
 - Pas de nouvelle commande Jeedom appelée ; pas de lecture de la variable `stop` par le plugin (elle est propre à une installation).
 - Le verrou vit en mémoire du démon ; un redémarrage le perd (déjà documenté en 24-7).
 - Aucun nom réel, aucune IP, aucun secret dans le code, les tests, la doc ou la PR (CC-48).
+
+### Défauts de l'installation relevés par ClawBox (21/12) — hors périmètre plugin
+
+- Le capteur d'ouverture du portail (deCONZ) est muet depuis le 19/12 11:23 : l'info **4539** est gelée à 1.
+- Depuis le 19/12 23:43, le scénario **112** est déclenché deux fois par appui (**4541** à 0 puis 1 en une seconde) ; le second passage arrête le portail.
+- Ces deux défauts sont côté installation, pas plugin : la story ne les corrige pas et le code ne doit pas les contourner.
+- Conséquence : la preuve terrain (Task 6) attend que le capteur soit réparé (4539 de nouveau vivant) et que le double déclenchement du scénario 112 ait disparu ; sinon un arrêt ou une absence de mouvement ne pourrait pas être attribué au plugin.
 
 ### Dev Agent Guardrails
 
