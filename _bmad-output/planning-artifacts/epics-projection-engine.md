@@ -2578,6 +2578,8 @@ afin de ne pas ouvrir un composant HA à vide et de ne pas confondre parité tec
 - **Story 24.15 — Thermostat : `climate` complet** (état, consigne, mode). Fichier `24-15-thermostat-climate-complet.md`. [`done` 2026-11-13]
 - **Story 24.16 — Verrou de thermostat confirmé par l'état réel.** Fichier `24-16-verrou-thermostat-confirmation-etat-reel.md`. [`done` 2026-11-13]
 - **Story 24.17 — Interrupteurs secondaires confirmés par l'état réel.** Fichier `24-17-switch-secondaires-confirmation-etat-reel.md`. [`done` 2026-11-13]
+- **Story 24.18 — Synchro légère quand seule l'activation d'un scénario publié change** (epic rouvert le 2026-11-23). Fichier `24-18-synchro-legere-activation-scenario.md`. [`review` : PR #422 fusionnée et déployée le 2026-11-23, preuve terrain à consigner]
+- **Story 24.19 — Barrière en mode bascule : transmettre l'ordre comme Homebridge** (go d'Alexandre du 2026-12-21 à 23:57). OPEN / CLOSE transmis depuis « arrêté » ou un état inconnu, refus seulement vers la position atteinte ou en cours d'atteinte, aucun retoggle. Fichier `24-19-barriere-toggle-parite-homebridge.md`. [`ready-for-dev` 2026-12-22]
 
 **Ordre retenu (proposé) :** `24.1` → `24.2` → baseline (ClaudeBox) → `24.4` (24.3, si elle est maintenue, passe avant) → `24.5` → types un par un `24.6` → `24.7` → `24.8` → `24.9` → `24.10`. L'export précède tout changement de comportement pour que le gate de chaque story ait un « avant ».
 
@@ -2596,6 +2598,8 @@ afin de ne pas ouvrir un composant HA à vide et de ne pas confondre parité tec
 - 2026-10-21 — 24.3 abandonnée (ClaudeBox, règle d'Alexandre du 12/10 : maintenue seulement si justifiée).
 - 2026-11-01 à 2026-11-13 — stories 24.11 à 24.17 ajoutées et closes (gate, correctifs et compléments de parité nés des preuves terrain).
 - 2026-11-13, 22:46 — **Décisions d'Alexandre** : 24.8 `done` avec réserve (D3 au déshivernage) ; 24.10 reportée hors epic ; epic `done` ; côté epic 18, 18.2 et 18.4 superseded, 18.1 neutralisée par 24.6.
+- 2026-11-23 — epic rouvert pour 24.18 (correctif, décision d'Alexandre).
+- 2026-12-22 — 24.19 ajoutée (correctif du portail en mode bascule, go d'Alexandre du 21/12 à 23:57, décisions D1 à D4 validées par ClaudeBox).
 
 ### Gates epic-level pe-epic-24
 
