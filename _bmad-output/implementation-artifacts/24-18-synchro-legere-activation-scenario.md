@@ -245,3 +245,4 @@ Statut : `review` maintenu (et non `done`) : la règle du projet exige la preuve
 - 2026-11-23 — create-story (session cloud déléguée) : défaut de prod du 23/11 (62 synchros complètes), décision d'Alexandre (synchro légère) ; story `ready-for-dev`.
 - 2026-11-23 — dev-story (session cloud déléguée, tests rouges d'abord) : Tasks 1 à 5 ; story `review`. Restent Task 0 et Task 6 (terrain).
 - 2026-11-23 — code-review (auto-revue) : 1 HIGH et 1 MEDIUM corrigés, 1 MEDIUM documenté ; story reste `review` jusqu'à la preuve terrain.
+- 2026-12-22 — point d'état (clawcode, lecture seule) : PR #422 fusionnée (`c78aff4`) et déployée sur la box le 2026-11-23 à 23:53 UTC (md5 identiques à `main` pour `jeedom2ha_reevaluation.php`, `sync/command.py`, `transport/http_server.py`) ; export du 21/12 : `scenario_activation_at` 21:55:04Z postérieur à `sync_at` 21:35:06Z, `sync_origin: service` (le chemin léger fonctionne). Task 6 (6.1 à 6.7) non consignée : story maintenue `review`.
