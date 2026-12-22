@@ -641,7 +641,7 @@ Condition : `<sha-deploye-et-valide>` doit déjà porter un tag `deploy-...`
 promotion **doit** passer par une vraie pull request GitHub `main → beta`,
 pas par un `git merge` local suivi d'un `git push origin beta`. Preuve
 directe, lecture de `.github/workflows/pr-governance.yml` (job
-`routing-policy`, déclenché sur `pull_request_target`) :
+`routing-policy`, déclenché sur `pull_request`) :
 
 ```python
 elif base == "beta":
@@ -652,7 +652,7 @@ elif base == "beta":
 
 Ce contrôle (`PR Routing Policy`) est un **required status check** sur la
 branche `beta` (confirmé section « Protection de branche » ci-dessous) : il
-ne s'exécute que sur un évènement `pull_request_target`, donc seule une PR
+ne s'exécute que sur un évènement `pull_request`, donc seule une PR
 GitHub réelle `main → beta` peut le satisfaire — un `git push` direct ne le
 déclenche jamais. Procédure :
 
