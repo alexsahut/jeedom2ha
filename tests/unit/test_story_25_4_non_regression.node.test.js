@@ -247,6 +247,8 @@ describe('25.4 / AC31 — le démon, les routes et les artefacts figés ne chang
   // Story 24.19 (barrière en mode bascule, parité Homebridge) : la table état × ordre de la bascule, le verrou et l'arrêt du
   // démon sont réécrits dans sync/command.py ; les tests de 24-7 qui figeaient l'ancienne règle suivent. Admis dans leur fichier seulement.
   const REPLACED_BY_24_19 = [
+    "resources/daemon/sync/state.py::from typing import Any, Dict, List, Mapping, NamedTuple, Optional, Set, Tuple",
+    "resources/daemon/sync/state.py::self._pending_click_values[(eq_id_int, cmd_id_int)] = (time.monotonic(), value)",
     "resources/daemon/sync/command.py::# D3 bis — toggle: the direction after a stop (253) lives in a Jeedom scenario's memory,",
     "resources/daemon/sync/command.py::# invisible here, so a toggle is only sent from a settled end position.",
     "resources/daemon/sync/command.py::\"OPEN\": (\"closed\",),",
