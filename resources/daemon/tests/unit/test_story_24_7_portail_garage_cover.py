@@ -606,7 +606,8 @@ async def test_lock_is_per_equipment():
 @pytest.mark.asyncio
 async def test_refusal_is_not_replayed_when_the_state_changes_later():
     state_sync = StateSynchronizer(app={"publications": {}}, mqtt_bridge=_Bridge())
-    sync, _bridge = _cmd_sync(_map(_garage_eq()), state_sync, fresh="254")
+    # Story 24.19 : CLOSE depuis 254 est transmis ; le refus rejoué se teste depuis 0 (déjà fermé).
+    sync, _bridge = _cmd_sync(_map(_garage_eq()), state_sync, fresh="0")
     assert await sync.handle_command_message(f"jeedom2ha/{GARAGE_ID}/set", "CLOSE") is False
     await state_sync.handle_state_message(GARAGE_ID, 70022, "255")
     sync._execute_exec_cmd.assert_not_awaited()

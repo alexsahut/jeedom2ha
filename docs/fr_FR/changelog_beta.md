@@ -6,6 +6,15 @@
 
 ---
 
+# 2026-12-22 — Portails et portes motorisées en mode bascule : « Ouvrir » et « Fermer » comme dans Homebridge
+
+- Pour un portail ou une porte motorisée piloté par une **bascule**, « Ouvrir » et « Fermer » envoient maintenant la bascule **même quand l'état est « arrêté » (253) ou inconnu** : la logique Jeedom (scénario ou virtuel) décide du mouvement, comme avec Homebridge. Avant, le plugin refusait ces ordres à sa place.
+- Le plugin ne refuse plus que l'ordre qui vise la position **déjà atteinte** ou **déjà en cours d'atteinte** (par exemple « Ouvrir » sur un portail ouvert ou en ouverture). Un ordre dans le sens contraire d'un mouvement est transmis : la logique Jeedom décide (arrêt ou inversion selon l'installation).
+- Le démon écrit une ligne d'avertissement quand il transmet un ordre depuis un état arrêté ou inconnu, et une autre si le portail part ensuite dans le sens contraire de la demande. Il n'envoie jamais de seconde bascule de lui-même, et le verrou de 60 secondes contre les doubles appuis reste en place.
+- Inchangés : les portails à boutons d'ouverture et de fermeture directs, l'absence de bouton Stop, la configuration publiée et le capteur « État ».
+
+---
+
 # 2026-11-23 — Bascule d'un scénario : mise à jour légère
 
 - Quand seule l'activation d'un ou plusieurs scénarios change (par exemple un scénario qui en active et désactive un autre), la tâche périodique ne relance plus une synchronisation complète : elle met seulement à jour la disponibilité des boutons publiés concernés dans Home Assistant, et l'état « Actif / Inactif » de l'écran des scénarios. Le résultat est le même qu'avec une synchronisation complète. Dans tout autre cas, ou en cas de doute, la synchronisation complète a lieu comme avant.

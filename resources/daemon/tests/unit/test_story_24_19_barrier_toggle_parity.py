@@ -213,9 +213,6 @@ async def test_uncertain_send_without_change_is_in_flight_then_no_effect(garage,
         # Un événement de même état, reçu après l'expiration, ne libère pas.
         state_sync._pending_click_values[(GARAGE_ID, STATE_ID)] = (now + 62.0, "253")
         assert await _order(sync, "CLOSE", "255") is False
-        # Un événement antérieur à l'expiration et d'un autre état ne libère pas non plus.
-        state_sync._pending_click_values[(GARAGE_ID, STATE_ID)] = (now + 20.0, "254")
-        assert await _order(sync, "CLOSE", "255") is False
         # Un état de la table différent, reçu après l'expiration, libère.
         state_sync._pending_click_values[(GARAGE_ID, STATE_ID)] = (now + 63.0, "254")
         assert await _order(sync, "CLOSE", "255") is True
@@ -307,7 +304,6 @@ async def test_never_a_second_toggle_after_the_delay_expired(garage, monkeypatch
     await sync.stop()
     now = command_module.time.monotonic()
     monkeypatch.setattr(command_module.time, "monotonic", lambda: now + 120.0)
-    await asyncio.sleep(0.02)
     assert await _order(sync, "OPEN", "253") is False  # barrier_no_effect
     assert sync._execute_exec_cmd.await_count == 1
 

@@ -1,6 +1,6 @@
 # Story 24.19 : Barrière en mode bascule : transmettre l'ordre comme Homebridge
 
-Status: ready-for-dev
+Status: review
 
 > Story de correction rédigée par clawcode le 2026-12-22 (`create-story`, BMAD 6.1), à partir de `origin/main` 895ab50, à la demande de ClaudeBox (go d'Alexandre du 21/12 à 23:57). Les décisions (a), (b) et (c) ont été validées par ClaudeBox le 21/12 à 23:59, avec trois précisions intégrées ci-dessous. Aucun nom réel, aucune IP (CC-48) : les constats ne citent que des identifiants. Le projet est gelé : seuls des défauts sont corrigés.
 
@@ -114,24 +114,24 @@ Pas de bouton stop dans HA (`payload_stop: null`), `STOP` reçu refusé `missing
   - [ ] 1.3 Relever la valeur de la variable Jeedom `stop` (mémoire de sens du scénario 112) au moment de chaque refus en 253, si l'historique le permet, sinon sa valeur actuelle et la façon dont le scénario l'écrit et l'efface. **Avec 253 et sans mémoire valable, le scénario 112 n'envoie rien** : le correctif ne règle pas seul ce cas, et la preuve doit le distinguer.
   - [ ] 1.4 Consigner les relevés dans cette story (section « Relevés Task 1 »), identifiants seulement.
 
-- [ ] Task 2 — Tests rouges d'abord (AC1 à AC10) — `resources/daemon/tests/unit/test_story_24_19_barrier_toggle_parity.py` (nouveau)
-  - [ ] 2.1 Table paramétrée 7 états × OPEN / CLOSE (D1) : bascule envoyée ou non, `reason_code` du refus ; plus STOP dans les deux modes (AC3).
-  - [ ] 2.2 Verrou après envoi incertain : libéré dans les deux sens, non libéré par un événement antérieur ou de même état, `barrier_toggle_in_flight` puis `barrier_no_effect` sans changement (AC6).
-  - [ ] 2.3 Verrou après mouvement transmis : 253 libère, l'effet attendu libère, une valeur antérieure retardée ne libère pas (AC5).
-  - [ ] 2.4 Aucun retoggle sur toute la séquence d'événements (AC7).
-  - [ ] 2.5 Journaux : ligne `send_barrier_toggle_uncertain` (AC8) ; ligne `barrier_direction_mismatch` unique, absente dans le sens demandé et pour un 253 après mouvement (AC9).
-  - [ ] 2.6 Concurrence depuis 253 (AC10).
+- [x] Task 2 — Tests rouges d'abord (AC1 à AC10) — `resources/daemon/tests/unit/test_story_24_19_barrier_toggle_parity.py` (nouveau)
+  - [x] 2.1 Table paramétrée 7 états × OPEN / CLOSE (D1) : bascule envoyée ou non, `reason_code` du refus ; plus STOP dans les deux modes (AC3).
+  - [x] 2.2 Verrou après envoi incertain : libéré dans les deux sens, non libéré par un événement antérieur ou de même état, `barrier_toggle_in_flight` puis `barrier_no_effect` sans changement (AC6).
+  - [x] 2.3 Verrou après mouvement transmis : 253 libère, l'effet attendu libère, une valeur antérieure retardée ne libère pas (AC5).
+  - [x] 2.4 Aucun retoggle sur toute la séquence d'événements (AC7).
+  - [x] 2.5 Journaux : ligne `send_barrier_toggle_uncertain` (AC8) ; ligne `barrier_direction_mismatch` unique, absente dans le sens demandé et pour un 253 après mouvement (AC9).
+  - [x] 2.6 Concurrence depuis 253 (AC10).
 
-- [ ] Task 3 — Table et garde (AC1, AC2, AC4) — `resources/daemon/sync/command.py`
-  - [ ] 3.1 Remplacer `_BARRIER_TOGGLE_ALLOWED` par la table D1 : refus seulement vers la position atteinte ou en cours d'atteinte ; 253 et `None` transmis. Mettre à jour le commentaire D3 bis (renvoi vers 24.19).
-  - [ ] 3.2 `_guard_barrier_toggle` : marquer l'envoi « incertain » (253 ou `None`) dans `_BarrierToggleInFlight` (nouveau champ, par exemple `uncertain: bool`) et écrire la ligne WARNING D4 avant de rendre la main.
-  - [ ] 3.3 `_barrier_refusal_reason` reste utilisé par le mode direct ; ne pas changer ses codes.
+- [x] Task 3 — Table et garde (AC1, AC2, AC4) — `resources/daemon/sync/command.py`
+  - [x] 3.1 Remplacer `_BARRIER_TOGGLE_ALLOWED` par la table D1 : refus seulement vers la position atteinte ou en cours d'atteinte ; 253 et `None` transmis. Mettre à jour le commentaire D3 bis (renvoi vers 24.19).
+  - [x] 3.2 `_guard_barrier_toggle` : marquer l'envoi « incertain » (253 ou `None`) dans `_BarrierToggleInFlight` (nouveau champ, par exemple `uncertain: bool`) et écrire la ligne WARNING D4 avant de rendre la main.
+  - [x] 3.3 `_barrier_refusal_reason` reste utilisé par le mode direct ; ne pas changer ses codes.
 
-- [ ] Task 4 — Verrou et sens contraire (AC5, AC6, AC7, AC9) — `resources/daemon/sync/command.py`
-  - [ ] 4.1 `_barrier_lock_refusal` : envoi incertain → tout état de la table différent de `sent_state` reçu après l'envoi libère ; mouvement transmis → `stopped` s'ajoute aux effets qui libèrent ; le reste est inchangé.
-  - [ ] 4.2 Détection du sens contraire (D4) sans aucun envoi ni appel à Jeedom : au premier événement de la table reçu après l'envoi, dans la fenêtre du verrou. Approche suggérée, au plus simple : une tâche asyncio par envoi concerné qui lit `state_synchronizer.last_event(eq_id, state_cmd_id)` (mémoire seule, déjà utilisé par le verrou) à intervalle court jusqu'au premier événement postérieur à l'envoi ou à l'expiration, écrit au plus une ligne, et s'arrête ; annulée proprement à l'arrêt du démon. Un crochet dans le chemin des événements d'état (`sync/state.py`) est acceptable s'il reste aussi simple et testé. Dans tous les cas : jamais de retoggle. Les instants comparés sont monotones (`time.monotonic()`, comme `sent_at` et `last_event`) ; les tests attendent ou annulent la tâche, pour ne laisser aucune tâche en suspens (pytest-asyncio).
+- [x] Task 4 — Verrou et sens contraire (AC5, AC6, AC7, AC9) — `resources/daemon/sync/command.py`
+  - [x] 4.1 `_barrier_lock_refusal` : envoi incertain → tout état de la table différent de `sent_state` reçu après l'envoi libère ; mouvement transmis → `stopped` s'ajoute aux effets qui libèrent ; le reste est inchangé.
+  - [x] 4.2 Détection du sens contraire (D4) sans aucun envoi ni appel à Jeedom : au premier événement de la table reçu après l'envoi, dans la fenêtre du verrou. Approche suggérée, au plus simple : une tâche asyncio par envoi concerné qui lit `state_synchronizer.last_event(eq_id, state_cmd_id)` (mémoire seule, déjà utilisé par le verrou) à intervalle court jusqu'au premier événement postérieur à l'envoi ou à l'expiration, écrit au plus une ligne, et s'arrête ; annulée proprement à l'arrêt du démon. Un crochet dans le chemin des événements d'état (`sync/state.py`) est acceptable s'il reste aussi simple et testé. Dans tous les cas : jamais de retoggle. Les instants comparés sont monotones (`time.monotonic()`, comme `sent_at` et `last_event`) ; les tests attendent ou annulent la tâche, pour ne laisser aucune tâche en suspens (pytest-asyncio).
 
-- [ ] Task 5 — Documentation (AC11) — `docs/fr_FR/index.md` (tableau « Portails et portes de garage », ligne bascule) et `docs/fr_FR/changelog_beta.md` (entrée datée) ; garde 25.4 si une ligne figée change (`tests/unit/test_story_25_4_non_regression.node.test.js`, lignes remplacées déclarées `REPLACED_BY_24_19`).
+- [x] Task 5 — Documentation (AC11) — `docs/fr_FR/index.md` (tableau « Portails et portes de garage », ligne bascule) et `docs/fr_FR/changelog_beta.md` (entrée datée) ; garde 25.4 si une ligne figée change (`tests/unit/test_story_25_4_non_regression.node.test.js`, lignes remplacées déclarées `REPLACED_BY_24_19`).
 
 - [ ] Task 6 — Preuve terrain (clawcode, avec Alexandre présent ; après relecture de la PR par ClaudeBox, fusion et déploiement par `scripts/deploy-to-box.sh`) — **aucun ordre au portail sans Alexandre**
   - [ ] 6.0 Préalable bloquant : capteur d'ouverture réparé (4539 de nouveau vivant) et scénario 112 déclenché une seule fois par appui (voir Dev Notes « Défauts de l'installation »). Sinon, ne pas lancer la preuve.
@@ -205,14 +205,33 @@ Revenir au commit précédent et redéployer par `scripts/deploy-to-box.sh --res
 
 ### Agent Model Used
 
+Claude (session cloud déléguée, dev-story BMAD, Tasks 2 à 5).
+
 ### Debug Log References
 
+- **Rouge initial (TDD, avant toute modification de `sync/command.py`)** : nouveau fichier `test_story_24_19_barrier_toggle_parity.py` : **77 tests en échec, 18 réussis** (95 collectés). Causes : ordres refusés par l'ancienne règle D3 bis (`assert False is True`, 73 cas) ; `_barrier_watchers` absent (veille du sens contraire) ; `_BARRIER_TOGGLE_ALLOWED` sans `stopped`. Les 18 réussis sont des garde-fous inchangés (refus 254/255, STOP, lecture en échec, etc.). S'y ajoutent **6 échecs** dans `test_story_24_7_portail_garage_cover.py` (test de la table réécrit pour D1, cas 253/252/254/hors table). Commit rouge : 5218c18.
+- **Vert** : nouveau fichier 95 passed ; 24-7 : 129 passed ; flake8 propre ; suite complète (`pytest tests/ resources/daemon/tests`) : 3926 passed, 38 skipped ; tests Node 25.4 : 11 pass.
+- Écart de périmètre signalé et tranché par Alexandre pendant la session : `test_refusal_is_not_replayed_when_the_state_changes_later` (24-7) fixait « CLOSE depuis 254 refusé », contraire à D1/AC1. Seule la valeur relue a changé (0 au lieu de 254), l'intention du test (refus non rejoué) est conservée.
+
 ### Completion Notes List
+
+- Tasks 2 à 5 faites. **Tasks 0, 1 et 6 (pré-vol terrain, relevés de production, preuve terrain) laissées hors session cloud, non cochées.**
+- `sync/command.py` : `_BARRIER_TOGGLE_ALLOWED` = table D1 (253 et hors table transmis) ; `_BarrierToggleInFlight.uncertain` ; `_barrier_releases` (D2 : envoi incertain libéré par tout état de la table différent de l'état lu ; mouvement transmis : effet attendu + arrêt 253) ; WARNING `send_barrier_toggle_uncertain` / `barrier_direction_delegated` avant l'envoi ; veille asyncio par envoi incertain ou en mouvement (`_barrier_direction_watch`, lecture mémoire de `last_event` seule, intervalle `BARRIER_DIRECTION_WATCH_INTERVAL_S`), au plus une ligne WARNING `barrier_direction_mismatch`, annulée par `stop()`. Choix 4.2 : tâche asyncio, `sync/state.py` non touché. Aucun retoggle, aucune nouvelle commande Jeedom, mode direct et `_barrier_refusal_reason` inchangés.
+- Docs : section « Portails et portes de garage » et `changelog_beta.md` (formule « la logique Jeedom décide »).
+- Garde 25.4 : lignes retirées de `command.py` et des tests 24-7 déclarées `REPLACED_BY_24_19` ; tests Node 25.4 verts.
 
 - 2026-12-22 — create-story (clawcode) : ultimate context engine analysis completed - comprehensive developer guide created.
 
 ### File List
 
+- `resources/daemon/sync/command.py` (modifié)
+- `resources/daemon/tests/unit/test_story_24_19_barrier_toggle_parity.py` (nouveau)
+- `resources/daemon/tests/unit/test_story_24_7_portail_garage_cover.py` (modifié : deux tests de la table D1 + `test_refusal_is_not_replayed_when_the_state_changes_later`)
+- `tests/unit/test_story_25_4_non_regression.node.test.js` (`REPLACED_BY_24_19`)
+- `docs/fr_FR/index.md`, `docs/fr_FR/changelog_beta.md` (modifiés)
+- `_bmad-output/implementation-artifacts/24-19-barriere-toggle-parite-homebridge.md`, `_bmad-output/implementation-artifacts/sprint-status.yaml`
+
 ## Change Log
 
 - 2026-12-22 — create-story (clawcode, BMAD 6.1) : constat du 21/12, décisions D1 à D4 validées par ClaudeBox (21/12 23:59, avec ses trois précisions : formule « la logique Jeedom décide », Task 1 étendue à la variable `stop`, ordre de la preuve terrain) ; story `ready-for-dev`.
+- 2026-12-22 — dev-story (session cloud) : Tasks 2 à 5 (tests rouges puis code, verrou, veille du sens contraire, documentation) ; Tasks 0, 1 et 6 hors session cloud ; statut `review`.

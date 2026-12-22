@@ -244,6 +244,34 @@ describe('25.4 / AC31 — le démon, les routes et les artefacts figés ne chang
     "resources/daemon/validation/ha_component_registry.py::\"required_fields\": [\"availability\"],",
   ];
 
+  // Story 24.19 (barrière en mode bascule, parité Homebridge) : la table état × ordre de la bascule, le verrou et l'arrêt du
+  // démon sont réécrits dans sync/command.py ; les tests de 24-7 qui figeaient l'ancienne règle suivent. Admis dans leur fichier seulement.
+  const REPLACED_BY_24_19 = [
+    "resources/daemon/sync/command.py::# D3 bis — toggle: the direction after a stop (253) lives in a Jeedom scenario's memory,",
+    "resources/daemon/sync/command.py::# invisible here, so a toggle is only sent from a settled end position.",
+    "resources/daemon/sync/command.py::\"OPEN\": (\"closed\",),",
+    "resources/daemon/sync/command.py::\"CLOSE\": (\"open\",),",
+    "resources/daemon/sync/command.py::\"\"\"Close the underlying HTTP session.\"\"\"",
+    "resources/daemon/sync/command.py::\"\"\"B1 / I-1 / I-2 — refusal reason while a previous toggle of ``eq_id`` holds the lock.",
+    "resources/daemon/sync/command.py::- released ONLY by the expected effect (OPEN: 254/255, CLOSE: 252/0) received",
+    "resources/daemon/sync/command.py::after the send; any other event (late older value, out of table, empty) keeps it;",
+    "resources/daemon/sync/command.py::- after the delay without the expected effect: NOT released (``barrier_no_effect``)",
+    "resources/daemon/sync/command.py::until an event received after the send differs from the state read at send time.",
+    "resources/daemon/sync/command.py::if event_state in _BARRIER_EXPECTED_EFFECT[lock.requested]:",
+    "resources/daemon/sync/command.py::return None",
+    "resources/daemon/sync/command.py::return barrier_state(event[1])",
+    "resources/daemon/tests/unit/test_story_24_7_portail_garage_cover.py::(\"OPEN\", \"0\", True), (\"OPEN\", 0, True), (\"OPEN\", \"253\", False),",
+    "resources/daemon/tests/unit/test_story_24_7_portail_garage_cover.py::(\"OPEN\", \"255\", False), (\"OPEN\", \"252\", False), (\"OPEN\", \"254\", False),",
+    "resources/daemon/tests/unit/test_story_24_7_portail_garage_cover.py::(\"CLOSE\", \"255\", True), (\"CLOSE\", \"253\", False),",
+    "resources/daemon/tests/unit/test_story_24_7_portail_garage_cover.py::(\"CLOSE\", \"0\", False), (\"CLOSE\", \"252\", False), (\"CLOSE\", \"254\", False),",
+    "resources/daemon/tests/unit/test_story_24_7_portail_garage_cover.py::(\"OPEN\", \"1\", False), (\"CLOSE\", \"\", False),",
+    "resources/daemon/tests/unit/test_story_24_7_portail_garage_cover.py::async def test_toggle_is_sent_only_from_a_settled_end_position(payload, fresh, allowed):",
+    "resources/daemon/tests/unit/test_story_24_7_portail_garage_cover.py::(\"252\", \"barrier_in_motion\"), (\"254\", \"barrier_in_motion\"),",
+    "resources/daemon/tests/unit/test_story_24_7_portail_garage_cover.py::(\"253\", \"barrier_stopped_direction_unknown\"), (\"255\", \"barrier_already_open\"),",
+    "resources/daemon/tests/unit/test_story_24_7_portail_garage_cover.py::(\"9\", \"barrier_state_unknown\"),",
+    "resources/daemon/tests/unit/test_story_24_7_portail_garage_cover.py::sync, _bridge = _cmd_sync(_map(_garage_eq()), state_sync, fresh=\"254\")",
+  ];
+
   // Story 24.17 (D1 A d'Alexandre) : la décision d'un secondaire jamais synchronisé reçoit son topic d'état PROPRE
   // (`_secondary_own_state_topic`), plus le repli `jeedom2ha/<eq>/state` de `_resolve_state_topic`, qui désigne le topic du
   // principal. Seule cette ligne existante est remplacée ; le reste de la story est en ajouts. Admise dans son fichier seulement.
@@ -478,6 +506,7 @@ describe('25.4 / AC31 — le démon, les routes et les artefacts figés ne chang
       .filter(({ file: f, line }) => !allowed.includes(line) && !REPLACED_BY_24_8.includes(`${f}::${line}`)
         && !REPLACED_BY_24_9.includes(`${f}::${line}`) && !REPLACED_BY_24_14.includes(`${f}::${line}`)
         && !REPLACED_BY_24_18.includes(`${f}::${line}`)
+        && !REPLACED_BY_24_19.includes(`${f}::${line}`)
         && !REPLACED_BY_24_15.includes(`${f}::${line}`)
         && !REPLACED_BY_FIX_SYNC_BODY_LIMIT.includes(`${f}::${line}`)
         && !REPLACED_BY_24_17.includes(`${f}::${line}`)

@@ -93,11 +93,13 @@ BUTTON_SENSITIVE_REASON_DETAILS_KEYS = ("barrier_mode", "valve_family")
 
 # Story 24.7 — gate / garage cover (``barrier_mode`` set by CoverMapper, M1).
 # States from which an order may be sent, per mode and direction.
-# D3 bis — toggle: the direction after a stop (253) lives in a Jeedom scenario's memory,
-# invisible here, so a toggle is only sent from a settled end position.
+# Story 24.19 (D1, revises D3 bis of 24.7) — toggle: same rule as Homebridge. The plugin only
+# refuses when the barrier is ALREADY at the requested position, or already heading there (a
+# toggle would stop or reverse it). Stopped (253) and a value outside the table (``None``) are
+# sent: the Jeedom logic (scenario or virtual) decides the movement, never the plugin.
 _BARRIER_TOGGLE_ALLOWED = {
-    "OPEN": ("closed",),
-    "CLOSE": ("open",),
+    "OPEN": ("closed", "closing", "stopped", None),
+    "CLOSE": ("open", "opening", "stopped", None),
 }
 # D3 bis — direct GB_OPEN / GB_CLOSE: refused towards the position already reached or
 # already being reached, and when the state is unknown.
@@ -109,6 +111,9 @@ _BARRIER_DIRECT_ALLOWED = {
 # equipment is refused until a state event differing from the value read at send time
 # arrives, or this delay expires (seconds).
 BARRIER_TOGGLE_IN_FLIGHT_TIMEOUT_S = 60.0
+# Story 24.19 (D4) — poll interval (seconds) of the in-memory look-out that logs a direction
+# observed against the request. It reads memory only: no Jeedom call, no order, never a retoggle.
+BARRIER_DIRECTION_WATCH_INTERVAL_S = 0.5
 
 
 # Story 24.13 — safe detail of a failed Jeedom RPC, appended to the existing WARNING
@@ -171,6 +176,11 @@ _BARRIER_EXPECTED_EFFECT = {
     "OPEN": ("opening", "open"),
     "CLOSE": ("closing", "closed"),
 }
+# Story 24.19 (D4) — observed states running against the request (log only).
+_BARRIER_CONTRARY = {
+    "OPEN": ("closing", "closed"),
+    "CLOSE": ("opening", "open"),
+}
 
 
 @dataclass
@@ -187,6 +197,9 @@ class _BarrierToggleInFlight:
     sent_state: Optional[str] = None
     sent_at: Optional[float] = None
     expires_at: Optional[float] = None
+    # Story 24.19 (D2) — sent from 253 or from a value outside the table: any later change of
+    # state (either direction) releases the lock, not only the expected effect.
+    uncertain: bool = False
 
 
 @dataclass(frozen=True)
@@ -232,7 +245,13 @@ class CommandSynchronizer:
         self._last_exec_error_detail: str = ""  # Story 24.13
 
     async def stop(self) -> None:
-        """Close the underlying HTTP session."""
+        """Cancel the barrier look-outs (Story 24.19), then close the underlying HTTP session."""
+        watchers = list(self._barrier_watchers().values())
+        self._barrier_watchers().clear()
+        for task in watchers:
+            task.cancel()
+        if watchers:
+            await asyncio.gather(*watchers, return_exceptions=True)
         if self._session and not self._session.closed:
             await self._session.close()
         self._session = None
@@ -1298,14 +1317,18 @@ class CommandSynchronizer:
         )
 
     def _barrier_lock_refusal(self, eq_id: int) -> Optional[str]:
-        """B1 / I-1 / I-2 — refusal reason while a previous toggle of ``eq_id`` holds the lock.
+        """B1 / I-1 / I-2 / 24.19 D2 — refusal reason while a previous toggle of ``eq_id`` holds the lock.
 
         - guard still running (``sent_at`` None): ``barrier_toggle_in_flight``;
-        - released ONLY by the expected effect (OPEN: 254/255, CLOSE: 252/0) received
-          after the send; any other event (late older value, out of table, empty) keeps it;
+        - sent from a safe state: released ONLY by the expected effect (OPEN: 254/255, CLOSE:
+          252/0) received after the send; a movement already under way (252 / 254) also
+          accepts the stop (253) as a releasing effect; any other event (late older value, out
+          of table, empty) keeps the lock;
+        - sent from an uncertain state (253 or out of table): released by ANY state of the table
+          that differs from the state read at send time, received after the send;
         - before the delay: ``barrier_toggle_in_flight``;
-        - after the delay without the expected effect: NOT released (``barrier_no_effect``)
-          until an event received after the send differs from the state read at send time.
+        - after the delay without a releasing event: NOT released (``barrier_no_effect``)
+          until an event received after the delay differs from the state read at send time.
         """
         lock = self._barrier_in_flight().get(eq_id)
         if lock is None:
@@ -1313,7 +1336,7 @@ class CommandSynchronizer:
         if lock.sent_at is None:
             return "barrier_toggle_in_flight"
         event_state = self._barrier_event_state_since(eq_id, lock)
-        if event_state in _BARRIER_EXPECTED_EFFECT[lock.requested]:
+        if self._barrier_releases(lock, event_state):
             self._barrier_in_flight().pop(eq_id, None)
             return None
         if time.monotonic() < float(lock.expires_at or 0.0):
@@ -1327,25 +1350,89 @@ class CommandSynchronizer:
             return None
         return "barrier_no_effect"
 
+    @staticmethod
+    def _barrier_releases(lock: _BarrierToggleInFlight, event_state: Optional[str]) -> bool:
+        """Story 24.19 (D2) — does this state, received after the send, release the lock?"""
+        if event_state is None:
+            return False
+        if lock.uncertain:
+            return event_state != lock.sent_state
+        if event_state in _BARRIER_EXPECTED_EFFECT[lock.requested]:
+            return True
+        return event_state == "stopped" and lock.sent_state in ("opening", "closing")
+
     def _barrier_event_state_since(
         self, eq_id: int, lock: _BarrierToggleInFlight, since: Optional[float] = None
     ) -> Optional[str]:
         """Barrier state of the last Jeedom event received AFTER the send (or after ``since``), else None."""
+        return self._barrier_event_since(eq_id, lock, since)[0]
+
+    def _barrier_event_since(
+        self, eq_id: int, lock: _BarrierToggleInFlight, since: Optional[float] = None
+    ) -> Tuple[Optional[str], Any]:
+        """``(state, raw value)`` of the last Jeedom event received AFTER the send (or ``since``)."""
         state_sync = self._app.get("state_synchronizer") if hasattr(self._app, "get") else None
         reader = getattr(state_sync, "last_event", None)
         if not callable(reader) or lock.state_cmd_id is None:
-            return None
+            return None, None
         try:
             event = reader(eq_id, lock.state_cmd_id)
         except Exception:
-            return None
+            return None, None
         if not (isinstance(event, tuple) and len(event) == 2):
-            return None
+            return None, None
         if lock.sent_at is None or not event[0] > lock.sent_at:
-            return None
+            return None, None
         if since is not None and not event[0] > since:
-            return None
-        return barrier_state(event[1])
+            return None, None
+        return barrier_state(event[1]), event[1]
+
+    def _barrier_watchers(self) -> Dict[int, "asyncio.Task[None]"]:
+        watchers = getattr(self, "_barrier_watch_tasks", None)
+        if watchers is None:
+            watchers = {}
+            self._barrier_watch_tasks = watchers
+        return watchers
+
+    def _start_barrier_direction_watch(self, eq_id: int, lock: _BarrierToggleInFlight) -> None:
+        """Story 24.19 (D4) — one look-out per uncertain / moving send; replaces the previous one."""
+        watchers = self._barrier_watchers()
+        previous = watchers.pop(eq_id, None)
+        if previous is not None:
+            previous.cancel()
+        task = asyncio.ensure_future(self._barrier_direction_watch(eq_id, lock))
+        watchers[eq_id] = task
+
+    async def _barrier_direction_watch(self, eq_id: int, lock: _BarrierToggleInFlight) -> None:
+        """Story 24.19 (D4) — log, once, a first table event running against the request.
+
+        Reads memory only (``state_synchronizer.last_event``): no Jeedom call, no order, never
+        a retoggle. Ends at the first event of the table received after the send, at the end
+        of the lock window, or when the daemon stops.
+        """
+        try:
+            while True:
+                state, raw_value = self._barrier_event_since(eq_id, lock)
+                if state is not None:
+                    if state in _BARRIER_CONTRARY[lock.requested]:
+                        self._log_cmd(
+                            logging.WARNING,
+                            eq_id=eq_id,
+                            topic=f"jeedom2ha/{eq_id}/set",
+                            reason_code="barrier_direction_mismatch",
+                            action="observe_barrier_direction",
+                            requested=lock.requested,
+                            last_state=state,
+                            raw_value=raw_value,
+                        )
+                    return
+                if time.monotonic() >= float(lock.expires_at or 0.0):
+                    return
+                await asyncio.sleep(BARRIER_DIRECTION_WATCH_INTERVAL_S)
+        finally:
+            watchers = self._barrier_watchers()
+            if watchers.get(eq_id) is asyncio.current_task():
+                watchers.pop(eq_id, None)
 
     def _barrier_in_flight(self) -> Dict[int, _BarrierToggleInFlight]:
         locks = getattr(self, "_barrier_in_flight_locks", None)
@@ -1401,6 +1488,21 @@ class CommandSynchronizer:
         marker.sent_state = state
         marker.sent_at = now
         marker.expires_at = now + float(BARRIER_TOGGLE_IN_FLIGHT_TIMEOUT_S)
+        marker.uncertain = state in (None, "stopped")
+        if marker.uncertain:
+            # Story 24.19 (D4) — direction delegated to the Jeedom logic: say so before the send.
+            self._log_cmd(
+                logging.WARNING,
+                eq_id=eq_id,
+                topic=f"jeedom2ha/{eq_id}/set",
+                reason_code="barrier_direction_delegated",
+                action="send_barrier_toggle_uncertain",
+                requested=requested,
+                last_state=state or "unknown",
+                raw_value=raw_value,
+            )
+        if marker.uncertain or state in ("opening", "closing"):
+            self._start_barrier_direction_watch(eq_id, marker)
         return None
 
     @staticmethod
