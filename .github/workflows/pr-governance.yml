@@ -1,7 +1,7 @@
 name: PR Governance
 
 on:
-  pull_request_target:
+  pull_request:
     branches: [main, beta, stable]
     types: [opened, synchronize, reopened, edited, ready_for_review]
 
