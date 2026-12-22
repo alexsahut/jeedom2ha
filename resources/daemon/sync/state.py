@@ -39,7 +39,7 @@ import json
 import math
 import os
 import re
-from typing import Any, Dict, List, Mapping, NamedTuple, Optional, Set, Tuple
+from typing import Any, Callable, Dict, List, Mapping, NamedTuple, Optional, Set, Tuple
 
 from models.mapping import MappingResult, PublicationDecision
 from sync.readback import (
@@ -198,6 +198,10 @@ class StateSynchronizer:
         # rejected (state_target_not_found), so a click's fresh read never wins over
         # a more recent Jeedom event received while the click was in flight.
         self._pending_click_values: Dict[Tuple[int, int], Tuple[float, Any]] = {}
+        # Story 24.19 (relecture de #425) — called on EVERY inbound event, right after it is
+        # recorded, with ``(eq_id, cmd_id, monotonic time, value)``: lets a reader capture an
+        # event at reception instead of only seeing the last value at its next read.
+        self._event_listeners: List[Callable[[int, int, float, Any], None]] = []
         # Story 23.3 (Q7) — retained light/cover channel topics WE published, persisted in
         # ``data_dir`` so they survive a restart without any broker read. A stale one is
         # emptied only if it is in here; no subscription to our own state topics is needed.
@@ -271,7 +275,9 @@ class StateSynchronizer:
         # Story 19.5 (AC8) — record BEFORE any other guard: an event rejected below
         # (mqtt unavailable, unresolved target) must still count as "more recent than
         # the click" for `publish_click_states`.
-        self._pending_click_values[(eq_id_int, cmd_id_int)] = (time.monotonic(), value)
+        received_at = time.monotonic()
+        self._pending_click_values[(eq_id_int, cmd_id_int)] = (received_at, value)
+        self._notify_event_listeners(eq_id_int, cmd_id_int, received_at, value)
         # Revue Codex de 12.4 — an alarm info event feeds the alarm store before any guard too.
         if cmd_id_int in self._alarm_info_ids_of(eq_id_int):
             self._record_alarm_read(eq_id_int, cmd_id_int, value, time.monotonic())
@@ -451,6 +457,19 @@ class StateSynchronizer:
             return None
         pending = self._pending_click_values.get(key)
         return None if pending is None else pending[1]
+
+    def add_event_listener(self, listener: Callable[[int, int, float, Any], None]) -> None:
+        """Story 24.19 — register ``listener(eq_id, cmd_id, monotonic time, value)`` (once)."""
+        if listener not in self._event_listeners:
+            self._event_listeners.append(listener)
+
+    def _notify_event_listeners(self, eq_id: int, cmd_id: int, received_at: float, value: Any) -> None:
+        for listener in list(self._event_listeners):
+            try:
+                listener(eq_id, cmd_id, received_at, value)
+            except Exception:
+                self._log(logging.WARNING, eq_id=eq_id, cmd_id=cmd_id,
+                          reason_code="state_event_listener_failed", action="ignore_listener")
 
     def last_event(self, eq_id: Any, cmd_id: Any) -> Optional[Tuple[float, Any]]:
         """Story 24.7 — ``(monotonic time, value)`` of the last Jeedom event, or None."""

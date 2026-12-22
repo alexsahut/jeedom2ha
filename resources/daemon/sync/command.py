@@ -200,6 +200,11 @@ class _BarrierToggleInFlight:
     # Story 24.19 (D2) — sent from 253 or from a value outside the table: any later change of
     # state (either direction) releases the lock, not only the expected effect.
     uncertain: bool = False
+    # Relecture de #425 — captured AT RECEPTION (``_on_barrier_state_event``), so a movement
+    # followed by another event (e.g. 254 then 253) is not forgotten by the next order:
+    # a releasing event arrived after the send, and the first table event after the send.
+    released: bool = False
+    first_event: Optional[Tuple[str, Any]] = None
 
 
 @dataclass(frozen=True)
@@ -1329,12 +1334,19 @@ class CommandSynchronizer:
         - before the delay: ``barrier_toggle_in_flight``;
         - after the delay without a releasing event: NOT released (``barrier_no_effect``)
           until an event received after the delay differs from the state read at send time.
+
+        Relecture de #425 — each rule is also applied AT RECEPTION of every event
+        (``_on_barrier_state_event``): a releasing event stays acquired even if a later event
+        (e.g. a stop by another means) brings the state back to a non-releasing value.
         """
         lock = self._barrier_in_flight().get(eq_id)
         if lock is None:
             return None
         if lock.sent_at is None:
             return "barrier_toggle_in_flight"
+        if lock.released:
+            self._barrier_in_flight().pop(eq_id, None)
+            return None
         event_state = self._barrier_event_state_since(eq_id, lock)
         if self._barrier_releases(lock, event_state):
             self._barrier_in_flight().pop(eq_id, None)
@@ -1387,6 +1399,36 @@ class CommandSynchronizer:
             return None, None
         return barrier_state(event[1]), event[1]
 
+    def _ensure_barrier_event_capture(self) -> None:
+        """Relecture de #425 — subscribe once to the events received by the state synchronizer."""
+        state_sync = self._app.get("state_synchronizer") if hasattr(self._app, "get") else None
+        register = getattr(state_sync, "add_event_listener", None)
+        if not callable(register) or getattr(self, "_barrier_capture_source", None) is state_sync:
+            return
+        register(self._on_barrier_state_event)
+        self._barrier_capture_source = state_sync
+
+    def _on_barrier_state_event(self, eq_id: int, cmd_id: int, received_at: float, value: Any) -> None:
+        """Relecture de #425 — apply the release rules (D2, after-delay) to an event as it arrives.
+
+        Memory only: no Jeedom call, no order. An event received before the send, or outside
+        the table, captures nothing.
+        """
+        lock = self._barrier_in_flight().get(eq_id)
+        if lock is None or lock.sent_at is None or lock.state_cmd_id != cmd_id:
+            return
+        if not received_at > lock.sent_at:
+            return
+        state = barrier_state(value)
+        if state is None:
+            return
+        if lock.first_event is None:
+            lock.first_event = (state, value)
+        if self._barrier_releases(lock, state) or (
+            received_at > float(lock.expires_at or 0.0) and state != lock.sent_state
+        ):
+            lock.released = True
+
     def _barrier_watchers(self) -> Dict[int, "asyncio.Task[None]"]:
         watchers = getattr(self, "_barrier_watch_tasks", None)
         if watchers is None:
@@ -1406,13 +1448,17 @@ class CommandSynchronizer:
     async def _barrier_direction_watch(self, eq_id: int, lock: _BarrierToggleInFlight) -> None:
         """Story 24.19 (D4) — log, once, a first table event running against the request.
 
-        Reads memory only (``state_synchronizer.last_event``): no Jeedom call, no order, never
+        Reads memory only: the first table event captured at reception (relecture de #425,
+        remarque Codex), else ``state_synchronizer.last_event``. No Jeedom call, no order, never
         a retoggle. Ends at the first event of the table received after the send, at the end
         of the lock window, or when the daemon stops.
         """
         try:
             while True:
-                state, raw_value = self._barrier_event_since(eq_id, lock)
+                if lock.first_event is not None:
+                    state, raw_value = lock.first_event
+                else:
+                    state, raw_value = self._barrier_event_since(eq_id, lock)
                 if state is not None:
                     if state in _BARRIER_CONTRARY[lock.requested]:
                         self._log_cmd(
@@ -1489,6 +1535,7 @@ class CommandSynchronizer:
         marker.sent_at = now
         marker.expires_at = now + float(BARRIER_TOGGLE_IN_FLIGHT_TIMEOUT_S)
         marker.uncertain = state in (None, "stopped")
+        self._ensure_barrier_event_capture()
         if marker.uncertain:
             # Story 24.19 (D4) — direction delegated to the Jeedom logic: say so before the send.
             self._log_cmd(
