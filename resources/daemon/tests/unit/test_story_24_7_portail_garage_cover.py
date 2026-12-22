@@ -382,14 +382,16 @@ async def test_stop_is_refused():
 
 
 @pytest.mark.asyncio
+# Story 24.19 (D1) : la bascule n'est refusée que vers la position déjà atteinte ou en cours
+# d'atteinte ; 253 et une valeur hors table sont transmis (la logique Jeedom décide).
 @pytest.mark.parametrize("payload,fresh,allowed", [
-    ("OPEN", "0", True), ("OPEN", 0, True), ("OPEN", "253", False),
-    ("OPEN", "255", False), ("OPEN", "252", False), ("OPEN", "254", False),
-    ("CLOSE", "255", True), ("CLOSE", "253", False),
-    ("CLOSE", "0", False), ("CLOSE", "252", False), ("CLOSE", "254", False),
-    ("OPEN", "1", False), ("CLOSE", "", False),
+    ("OPEN", "0", True), ("OPEN", 0, True), ("OPEN", "253", True),
+    ("OPEN", "255", False), ("OPEN", "252", True), ("OPEN", "254", False),
+    ("CLOSE", "255", True), ("CLOSE", "253", True),
+    ("CLOSE", "0", False), ("CLOSE", "252", False), ("CLOSE", "254", True),
+    ("OPEN", "1", True), ("CLOSE", "", True),
 ])
-async def test_toggle_is_sent_only_from_a_settled_end_position(payload, fresh, allowed):
+async def test_toggle_is_sent_unless_the_position_is_reached_or_being_reached(payload, fresh, allowed):
     sync, bridge = _cmd_sync(_map(_garage_eq()), fresh=fresh)
     ok = await sync.handle_command_message(f"jeedom2ha/{GARAGE_ID}/set", payload)
     assert ok is allowed
@@ -402,9 +404,7 @@ async def test_toggle_is_sent_only_from_a_settled_end_position(payload, fresh, a
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("fresh,reason", [
-    ("252", "barrier_in_motion"), ("254", "barrier_in_motion"),
-    ("253", "barrier_stopped_direction_unknown"), ("255", "barrier_already_open"),
-    ("9", "barrier_state_unknown"),
+    ("254", "barrier_in_motion"), ("255", "barrier_already_open"),
 ])
 async def test_toggle_refusal_is_logged(caplog, fresh, reason):
     sync, _bridge = _cmd_sync(_map(_garage_eq()), fresh=fresh)
@@ -606,7 +606,8 @@ async def test_lock_is_per_equipment():
 @pytest.mark.asyncio
 async def test_refusal_is_not_replayed_when_the_state_changes_later():
     state_sync = StateSynchronizer(app={"publications": {}}, mqtt_bridge=_Bridge())
-    sync, _bridge = _cmd_sync(_map(_garage_eq()), state_sync, fresh="254")
+    # Story 24.19 : CLOSE depuis 254 est transmis ; le refus rejoué se teste depuis 0 (déjà fermé).
+    sync, _bridge = _cmd_sync(_map(_garage_eq()), state_sync, fresh="0")
     assert await sync.handle_command_message(f"jeedom2ha/{GARAGE_ID}/set", "CLOSE") is False
     await state_sync.handle_state_message(GARAGE_ID, 70022, "255")
     sync._execute_exec_cmd.assert_not_awaited()
