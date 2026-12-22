@@ -487,3 +487,113 @@ async def test_rpc_failure_after_an_uncertain_send_still_locks(garage):
     sync._execute_exec_cmd = AsyncMock(return_value=True)
     assert await _order(sync, "OPEN", "253") is False
     sync._execute_exec_cmd.assert_not_awaited()
+
+
+# --- 2.7 relecture ClaudeBox de #425 : mouvement intermédiaire mémorisé à la réception -----
+
+# (ordre, état lu à l'envoi, événements reçus après l'envoi) : un événement libérant le verrou
+# arrive, puis la barrière est arrêtée par un autre moyen (app Maison, télécommande) et 253 arrive.
+INTERMEDIATE_CASES = [
+    ("OPEN", "253", ["254", "253"]),   # envoi incertain
+    ("CLOSE", "253", ["252", "253"]),
+    ("OPEN", "0", ["254", "253"]),     # envoi sûr : l'effet attendu est vu, puis un arrêt
+    ("CLOSE", "255", ["252", "253"]),
+]
+
+
+@pytest.mark.parametrize("expired", [False, True], ids=["avant-delai", "apres-delai"])
+@pytest.mark.parametrize("requested,fresh,events", INTERMEDIATE_CASES)
+async def test_a_releasing_event_followed_by_a_stop_still_releases(
+    garage, monkeypatch, requested, fresh, events, expired,
+):
+    sync, state_sync = garage
+    assert await _order(sync, requested, fresh) is True
+    for value in events:
+        await _event(state_sync, value)
+    await sync.stop()  # la veille n'est pas l'objet de ce test (et l'horloge peut être simulée)
+    if expired:
+        now = command_module.time.monotonic()
+        monkeypatch.setattr(command_module.time, "monotonic", lambda: now + 61.0)
+    assert await _order(sync, requested, "253") is True
+    assert sync._execute_exec_cmd.await_count == 2
+
+
+async def test_after_the_delay_a_change_followed_by_a_return_still_releases(garage, monkeypatch):
+    # Règle d'après délai, mémorisée elle aussi : un état différent reçu après l'expiration libère,
+    # même si la barrière revient ensuite à l'état lu à l'envoi.
+    sync, state_sync = garage
+    assert await _order(sync, "OPEN", "0") is True
+    now = command_module.time.monotonic()
+    monkeypatch.setattr(command_module.time, "monotonic", lambda: now + 61.0)
+    await _event(state_sync, "253")
+    monkeypatch.setattr(command_module.time, "monotonic", lambda: now + 62.0)
+    await _event(state_sync, "0")
+    assert await _order(sync, "OPEN", "0") is True
+    assert sync._execute_exec_cmd.await_count == 2
+
+
+@pytest.mark.parametrize("requested,fresh,events", [
+    ("OPEN", "0", ["253", "253"]),     # 253 seul depuis un état sûr : ne libère toujours pas
+    ("CLOSE", "255", ["253", "9"]),
+    ("CLOSE", "253", ["253", "9", ""]),
+])
+async def test_captured_events_without_a_releasing_one_keep_the_lock(garage, caplog, requested, fresh, events):
+    sync, state_sync = garage
+    assert await _order(sync, requested, fresh) is True
+    for value in events:
+        await _event(state_sync, value)
+    with caplog.at_level(logging.INFO):
+        assert await _order(sync, requested, fresh) is False
+    assert "reason_code=barrier_toggle_in_flight" in caplog.text
+    assert sync._execute_exec_cmd.await_count == 1
+
+
+async def test_a_releasing_event_older_than_the_send_is_not_captured(garage, caplog):
+    sync, state_sync = garage
+    await _event(state_sync, "254")  # reçu AVANT l'envoi
+    assert await _order(sync, "CLOSE", "253") is True
+    await _event(state_sync, "253")
+    with caplog.at_level(logging.INFO):
+        assert await _order(sync, "CLOSE", "253") is False
+    assert "reason_code=barrier_toggle_in_flight" in caplog.text
+
+
+@pytest.mark.parametrize("requested,events,observed", [
+    ("OPEN", ["252", "253"], "closing"),
+    ("CLOSE", ["254", "253"], "opening"),
+])
+async def test_the_watch_judges_the_first_event_received_not_the_last_read(
+    garage, monkeypatch, caplog, requested, events, observed,
+):
+    # Remarque Codex (ligne 1417) : deux événements entre deux lectures de la veille.
+    monkeypatch.setattr(command_module, "BARRIER_DIRECTION_WATCH_INTERVAL_S", 0.2, raising=False)
+    sync, state_sync = garage
+    with caplog.at_level(logging.INFO):
+        assert await _order(sync, requested, "253") is True
+        await asyncio.sleep(0.02)  # première lecture faite : la veille dort jusqu'à la suivante
+        for value in events:
+            await _event(state_sync, value)
+        await _watch_ended(sync)
+    lines = [r for r in caplog.records if "reason_code=barrier_direction_mismatch" in r.getMessage()]
+    assert len(lines) == 1
+    assert f"last_state={observed}" in lines[0].getMessage()
+    assert f"raw_value={events[0]}" in lines[0].getMessage()
+    sync._execute_exec_cmd.assert_awaited_once_with(TOGGLE_ID, {})
+
+
+async def test_state_event_listener_gets_each_event_and_cannot_break_reception():
+    state_sync = StateSynchronizer(app={"publications": {}}, mqtt_bridge=_Bridge())
+    seen = []
+
+    def _boom(*_args):
+        raise RuntimeError("listener en échec")
+
+    state_sync.add_event_listener(_boom)
+    state_sync.add_event_listener(lambda *args: seen.append(args))
+    await state_sync.handle_state_message(GARAGE_ID, STATE_ID, "254")
+    await state_sync.handle_state_message(GARAGE_ID, STATE_ID, "253")
+    assert [(eq, cmd, value) for eq, cmd, _at, value in seen] == [
+        (GARAGE_ID, STATE_ID, "254"), (GARAGE_ID, STATE_ID, "253"),
+    ]
+    assert seen[0][2] <= seen[1][2]
+    assert state_sync.last_event(GARAGE_ID, STATE_ID) == (seen[1][2], "253")
