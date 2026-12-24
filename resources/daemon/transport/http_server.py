@@ -1376,6 +1376,15 @@ async def _republish_all_from_cache(app: web.Application, reason: str) -> None:
         _invalidate_equipment_states(app)
 
 
+def _published_entries(app: web.Application) -> list:
+    """Équipements dont la discovery est publiée, lus dans le cache RAM."""
+    return [
+        (eq_id, dec)
+        for eq_id, dec in app.get("publications", {}).items()
+        if getattr(dec, "discovery_published", False)
+    ]
+
+
 async def _republish_all_from_cache_body(app: web.Application, reason: str) -> None:
     """Republish all published entities from the RAM cache (app["publications"]).
 
@@ -1387,14 +1396,10 @@ async def _republish_all_from_cache_body(app: web.Application, reason: str) -> N
                Only reads app["publications"] (live RAM cache).
     Lissage (Décision 8): delay = max(0.1, 10.0 / N) between each publish (batch only).
 
-    For broker_reconnect, pending_discovery_unpublish is replayed FIRST (AC #11).
+    For broker_reconnect, pending_discovery_unpublish is replayed FIRST (AC #11), then the known
+    states are sent (B-03), then the discovery.
     """
-    publications = app.get("publications", {})
-    published_entries = [
-        (eq_id, dec)
-        for eq_id, dec in publications.items()
-        if getattr(dec, "discovery_published", False)
-    ]
+    published_entries = _published_entries(app)
 
     # Story 24.14 (revue P2) — un parc sans équipement publié mais avec des boutons de scénario
     # est republié lui aussi (boutons et disponibilités retenues).
@@ -1403,6 +1408,9 @@ async def _republish_all_from_cache_body(app: web.Application, reason: str) -> N
         return
 
     if not published_entries:
+        if reason == "broker_reconnect":
+            # B-03 — des secondaires peuvent être publiées sous une principale refusée (Story 19.2).
+            await _republish_known_states(app)
         if reason == "ha_birth":
             _LOGGER.info(
                 "[BOOTSTRAP] Birth HA reçu — aucune entité publiée en mémoire, republication ignorée "
@@ -1424,6 +1432,10 @@ async def _republish_all_from_cache_body(app: web.Application, reason: str) -> N
     if reason == "broker_reconnect":
         pending_unpublish = app.get("pending_discovery_unpublish", {})
         await _replay_deferred_discovery_unpublish(publisher, pending_unpublish)
+        # B-03 — les états avant la discovery : elle prend au moins 0,1 s par entité.
+        await _republish_known_states(app)
+        # Relu : un équipement retiré pendant la passe d'états ne doit pas être republié.
+        published_entries = _published_entries(app)
 
     topology = app.get("topology")
 
@@ -1441,7 +1453,7 @@ async def _republish_all_from_cache_body(app: web.Application, reason: str) -> N
             for secondary in getattr(mapping, "additional_mappings", None) or []
             if _secondary_publishable(secondary)
         )
-    delay = max(0.1, 10.0 / nb_entites)
+    delay = max(0.1, 10.0 / max(1, nb_entites))
 
     _LOGGER.info(
         "[DISCOVERY] Republication batch (reason=%s) : %d entités, délai=%.2fs",
@@ -1504,6 +1516,22 @@ async def _republish_all_from_cache_body(app: web.Application, reason: str) -> N
     await _republish_scenarios_from_cache(app, publisher_registry, mqtt_bridge, topology, reason)
 
 
+async def _republish_known_states(app: web.Application) -> None:
+    """B-03 — renvoie les états connus à la reconnexion ; un échec ne bloque pas la discovery."""
+    republish = getattr(app.get("state_synchronizer"), "republish_known_states", None)
+    if not callable(republish):
+        return
+    try:
+        published, failed = await republish()
+    except Exception:
+        _LOGGER.exception("[SYNC-STATE] Republication des états échouée (reason=broker_reconnect)")
+        return
+    _LOGGER.log(
+        logging.ERROR if failed else logging.INFO,
+        "[SYNC-STATE] États republiés (reason=broker_reconnect) : %d publié(s), %d échec(s)", published, failed,
+    )
+
+
 async def _republish_alarm_state(app, decision, eq_id: int, reason: str) -> None:
     """FR49 / CC-08 — republie l'état des alarmes publiées de cet équipement (aucun autre type)."""
     mapping = getattr(decision, "mapping_result", None)
@@ -1550,6 +1578,7 @@ async def _republish_scenarios_only(app, reason: str) -> None:
     publisher_registry = PublisherRegistry(publisher)
     if reason == "broker_reconnect":
         await _replay_deferred_discovery_unpublish(publisher, app.get("pending_discovery_unpublish", {}))
+        await _republish_known_states(app)  # B-03 — secondaires publiées sous une principale refusée
     await _republish_scenarios_from_cache(app, publisher_registry, mqtt_bridge, app.get("topology"), reason)
 
 

@@ -117,6 +117,8 @@ ALARM_UNKNOWN_PAYLOAD = "None"
 ALARM_STATE_COALESCE_S = 0.25
 _ACTIONABLE_STREAMED = _ACTIONABLE_STREAMED + _ALARM_ACTIONABLE
 _STREAMED_TYPES = _STREAMED_TYPES + _ALARM_ACTIONABLE
+# B-03 — pause entre deux équipements de la passe d'états envoyée à la reconnexion du broker.
+STATE_REPUBLISH_DELAY_S = 0.05
 # Payload that resets a Home Assistant MQTT select to « unknown » (never an invented option).
 SELECT_UNKNOWN_PAYLOAD = "None"
 
@@ -229,6 +231,8 @@ class StateSynchronizer:
         # Revue de 12.5 (M2) — posé par ``flush_pending_states`` (arrêt du démon) : ensuite, un état
         # d'alarme part tout de suite, aucun minuteur n'est plus programmé.
         self._stopping = False
+        # B-03 — numéro de la dernière passe d'états lancée : une reconnexion remplace la précédente.
+        self._republish_pass = 0
 
     @property
     def is_active(self) -> bool:
@@ -602,6 +606,45 @@ class StateSynchronizer:
             failure_reason_code="initial_state_publish_failed",
             only_types=_ALARM_ACTIONABLE,
         )
+
+    async def republish_known_states(self) -> Tuple[int, int]:
+        """B-03 — reconnexion au broker : renvoie (retenu) l'état connu de chaque entité publiée.
+
+        Un état changé dans Jeedom pendant la coupure est rejeté par ``handle_state_message``
+        (``mqtt_unavailable``) ; sans cette passe, HA garde l'ancien. Tous les types diffusés sauf
+        l'alarme, republiée après sa discovery (Story 12.4). La valeur est la dernière reçue ou lue
+        de Jeedom (événement, synchro, « Publier »), relue au moment de l'envoi ; jamais un ordre,
+        et rien sans valeur connue. La passe s'arrête si le broker est de nouveau perdu ou si une
+        reconnexion plus récente a lancé la sienne. Rend (publiés, échecs).
+        """
+        self._republish_pass += 1
+        current_pass = self._republish_pass
+        types = tuple(t for t in _STREAMED_TYPES if t not in _ALARM_ACTIONABLE)
+        published = 0
+        failed = 0
+        for eq_id in list(self._app.get("publications") or {}):
+            if current_pass != self._republish_pass or not getattr(self._mqtt_bridge, "is_connected", False):
+                _LOGGER.info("[SYNC-STATE] Passe d'états interrompue (nouvelle reconnexion ou broker perdu)")
+                break
+            decision = (self._app.get("publications") or {}).get(eq_id)
+            if decision is None:
+                continue  # retiré pendant la passe
+            try:
+                sent, errors = await self._publish_initial_states_loop(
+                    decision,
+                    lambda eq, binding: self.last_event_value(eq, binding.cmd_id),
+                    failure_reason_code="state_republish_failed",
+                    only_types=types,
+                )
+            except Exception:
+                _LOGGER.exception("[SYNC-STATE] eq_id=%s : republication de l'état échouée", eq_id)
+                failed += 1
+                continue
+            published += sent
+            failed += errors
+            if sent or errors:
+                await asyncio.sleep(STATE_REPUBLISH_DELAY_S)
+        return published, failed
 
     async def republish_alarm_states_counted(self, decision: PublicationDecision) -> Tuple[int, int]:
         """Revue Codex de 12.4 — HA birth / broker reconnection: (published, failed).

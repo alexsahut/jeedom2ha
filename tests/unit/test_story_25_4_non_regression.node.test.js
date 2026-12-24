@@ -486,6 +486,20 @@ describe('25.4 / AC31 — le démon, les routes et les artefacts figés ne chang
     "core/class/jeedom2ha.class.php::return 0; // rien touché : avertissement déjà journalisé, listeners existants conservés",
     "core/class/jeedom2ha.class.php::log::add(__CLASS__, 'info', '[STATE-LISTENER] ' . $count . ' listener(s) état (re)enregistré(s)');",
   ];
+  // B-03 — les états connus sont renvoyés à la reconnexion MQTT : la liste des équipements publiés passe dans une fonction
+  // (relue après la passe d'états), et le test de 12-4 qui limitait ce renvoi à l'alarme suit. Admis dans leur fichier seulement.
+  const REPLACED_BY_B_03 = [
+    "resources/daemon/tests/unit/test_story_12_4_alarme_etat_mode.py::# Aucun autre type ne republie son état (la lumière garde son comportement d'avant).",
+    "resources/daemon/tests/unit/test_story_12_4_alarme_etat_mode.py::assert \"jeedom2ha/7300/state\" not in topics",
+    "resources/daemon/transport/http_server.py::For broker_reconnect, pending_discovery_unpublish is replayed FIRST (AC #11).",
+    "resources/daemon/transport/http_server.py::publications = app.get(\"publications\", {})",
+    "resources/daemon/transport/http_server.py::published_entries = [",
+    "resources/daemon/transport/http_server.py::(eq_id, dec)",
+    "resources/daemon/transport/http_server.py::for eq_id, dec in publications.items()",
+    "resources/daemon/transport/http_server.py::if getattr(dec, \"discovery_published\", False)",
+    "resources/daemon/transport/http_server.py::]",
+    "resources/daemon/transport/http_server.py::delay = max(0.1, 10.0 / nb_entites)",
+  ];
   // B-05 — un volet n'annonce que les ordres qu'il sait exécuter : la traduction des ordres de sync/command.py et le test de type de
   // models/ha_side.py sont remplacés, une ligne de docstring et deux lignes du test de 24-7 suivent ; dans les références, seuls les
   // payloads de volets dont payload_open / payload_close / payload_stop change. Admis dans leur fichier seulement.
@@ -596,6 +610,7 @@ describe('25.4 / AC31 — le démon, les routes et les artefacts figés ne chang
         && !REPLACED_BY_12_4.includes(`${f}::${line}`)
         && !REPLACED_BY_12_5.includes(`${f}::${line}`)
         && !REPLACED_BY_12_6.includes(`${f}::${line}`)
+        && !REPLACED_BY_B_03.includes(`${f}::${line}`)
         && !REPLACED_BY_B_05.includes(`${f}::${line}`)
         && !REPLACED_BY_B_02.includes(`${f}::${line}`))
       .map(({ line }) => line);
