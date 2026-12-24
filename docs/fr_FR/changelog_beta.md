@@ -15,6 +15,13 @@
 
 ---
 
+# 2026-11-23 — Alarmes : état affiché et armement par mode
+
+- L'état de l'alarme Jeedom remonte dans Home Assistant : désarmée, armée (présent, absent ou nuit), en attente, déclenchée. S'il ne peut pas être lu, il est affiché « inconnu ».
+- « Armer (présent) », « Armer (absent) » et « Armer (nuit) » lancent le mode associé dans le plugin Homebridge. Si ce mode est déjà le mode courant de l'alarme désarmée, l'alarme est bien armée.
+- Aucun armement n'est accepté quand l'alarme est déclenchée ou en délai d'entrée.
+- Nouveau **code de désarmement**, facultatif, dans la configuration. À savoir : Home Assistant envoie le code saisi en clair sur le broker MQTT au moment du désarmement. Protégez le broker comme indiqué dans la section [Alarmes](index.md#alarmes).
+
 # 2026-11-23 — Bascule d'un scénario : mise à jour légère
 
 - Quand seule l'activation d'un ou plusieurs scénarios change (par exemple un scénario qui en active et désactive un autre), la tâche périodique ne relance plus une synchronisation complète : elle met seulement à jour la disponibilité des boutons publiés concernés dans Home Assistant, et l'état « Actif / Inactif » de l'écran des scénarios. Le résultat est le même qu'avec une synchronisation complète. Dans tout autre cas, ou en cas de doute, la synchronisation complète a lieu comme avant.

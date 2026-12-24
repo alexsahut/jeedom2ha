@@ -2,7 +2,7 @@
 
 Cette page décrit l'installation de jeedom2ha **à partir d'une archive GitHub**, sans passer par le Market Jeedom. Elle s'adresse aux bêta-testeurs qui souhaitent essayer le plugin avant (ou en dehors) d'une publication sur le Market.
 
-Pour une installation depuis le Market, voir [Prérequis et installation](index.md#prérequis-et-installation).
+Le plugin n'est pas encore disponible sur le Market : cette page est la seule façon de l'installer. Les prérequis sont dans [Prérequis et installation](index.md#prérequis-et-installation).
 
 ---
 

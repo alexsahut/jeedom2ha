@@ -9,7 +9,7 @@ Jeedom2HA est un plugin Jeedom qui publie vos équipements dans Home Assistant p
 - Vos équipements Jeedom apparaissent dans Home Assistant comme des appareils natifs, rangés dans les mêmes pièces.
 - Les états remontent en continu de Jeedom vers Home Assistant.
 - Les lumières (état, luminosité) et les volets (ouvert/fermé, position) remontent leur état réel dès que l'équipement Jeedom a une commande d'information ; sans elle, Home Assistant affiche un état supposé. Limites notables : un volet à état binaire avec curseur ne remonte pas sa position, et la position n'est jamais inversée. Détail dans la section « Limites » de la [documentation](docs/fr_FR/index.md#limites--état-réel-des-lumières-et-des-volets).
-- Les portails et portes de garage à état numérique deviennent des ouvrants (ouvrir, fermer, état réel) ; la bascule n'est envoyée que depuis la position fermée ou ouverte relue dans Jeedom, jamais à l'aveugle. Détail dans la section « Portails et portes de garage » de la [documentation](docs/fr_FR/index.md#portails-et-portes-de-garage).
+- Les portails et portes de garage à état numérique deviennent des ouvrants (ouvrir, fermer, état réel) ; avant d'envoyer une bascule, le plugin relit l'état dans Jeedom et refuse l'ordre si le portail est déjà dans la position demandée ou en route vers elle ; si l'état est « arrêté » ou inconnu, l'ordre est transmis et la logique Jeedom décide du mouvement. Détail dans la section « Portails et portes de garage » de la [documentation](docs/fr_FR/index.md#portails-et-portes-de-garage).
 - Les vannes d'arrosage et robinets (types Homebridge état / ouvrir / fermer) deviennent des vannes (ouvrir, fermer, état réel), une par zone. Détail dans la section « Vannes d'arrosage » de la [documentation](docs/fr_FR/index.md#vannes-darrosage).
 - Les serrures (état, verrouiller, déverrouiller) deviennent des serrures (état réel, jamais supposé) ; l'exposition à Assist reste votre choix dans Home Assistant. Détail dans la section « Serrures » de la [documentation](docs/fr_FR/index.md#serrures).
 - Les thermostats montrent la température, la consigne, le mode (chauffe ou arrêt), le preset et la chauffe en cours, et se pilotent (consigne, arrêt, presets) ; le verrouillage est un interrupteur séparé. Détail dans la section « Thermostats » de la [documentation](docs/fr_FR/index.md#thermostats).
@@ -26,18 +26,20 @@ Jeedom2HA est un plugin Jeedom qui publie vos équipements dans Home Assistant p
 
 ## Installation en bref
 
-1. Installez le plugin depuis le Market Jeedom.
+Le plugin est en bêta et n'est pas encore disponible sur le Market Jeedom : il s'installe depuis GitHub.
+
+1. Installez le plugin à partir de l'archive GitHub, en suivant [Installer depuis GitHub (beta)](docs/fr_FR/installation-github.md).
 2. Sur la page du plugin, lancez l'installation des dépendances et attendez la fin de l'opération.
 3. Saisissez et sauvegardez la connexion au broker MQTT, puis démarrez (ou redémarrez) le démon.
 4. Dans Home Assistant, ouvrez **Paramètres → Appareils et services → MQTT** : vos équipements apparaissent.
 
 ## Installer depuis GitHub (beta)
 
-Vous préférez tester le plugin sans passer par le Market ? Une installation à partir d'une archive GitHub est possible. Pour l'instant, c'est la branche `main` qui sert de référence ; la branche `beta` ne le deviendra qu'une fois livrée. La procédure complète est ici : [docs/fr_FR/installation-github.md](docs/fr_FR/installation-github.md).
+L'installation se fait à partir d'une archive GitHub. Pour l'instant, c'est la branche `main` qui sert de référence ; la branche `beta` ne le deviendra qu'une fois livrée. La procédure complète est ici : [docs/fr_FR/installation-github.md](docs/fr_FR/installation-github.md).
 
 ## Documentation détaillée
 
-Le guide complet (configuration, lecture de l'écran, causes de non-publication, dépannage) est ici : [docs/fr_FR/index.md](docs/fr_FR/index.md). L'historique des versions est dans le [changelog](docs/fr_FR/changelog.md).
+Le guide complet (configuration, lecture de l'écran, causes de non-publication, dépannage) est ici : [docs/fr_FR/index.md](docs/fr_FR/index.md). L'historique des versions est dans le [changelog](docs/fr_FR/changelog.md), et les nouveautés de la bêta, plus récentes, dans le [changelog beta](docs/fr_FR/changelog_beta.md).
 
 ## Un problème, une question ?
 
