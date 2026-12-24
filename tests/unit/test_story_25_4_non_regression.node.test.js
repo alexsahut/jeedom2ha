@@ -285,6 +285,12 @@ describe('25.4 / AC31 — le démon, les routes et les artefacts figés ne chang
     'resources/daemon/transport/http_server.py::app = web.Application()',
   ];
 
+  // Correctif B-04 (cache atomique) : save_publications_cache écrit un fichier temporaire puis le permute (os.replace) au lieu
+  // d'ouvrir le cache en écriture directe. Admis dans son fichier seulement.
+  const REPLACED_BY_FIX_B04 = [
+    'resources/daemon/cache/disk_cache.py::with open(cache_path, "w", encoding="utf-8") as f:',
+  ];
+
   // Correctif fix/deploy-preserve-python-venv (défaut constaté le 20/10 sur la VM de démo, Jeedom 4.6.1 / Debian 12) : l'étape 1b
   // de deploy-to-box.sh supprimait (rsync --delete) puis passait en 644 `resources/python_venv/`, le venv que le cœur Jeedom crée
   // pour les dépendances pip3 et avec lequel il lance le démon → « python_venv/bin/python3: not found ». Seules ces trois lignes
@@ -509,6 +515,7 @@ describe('25.4 / AC31 — le démon, les routes et les artefacts figés ne chang
         && !REPLACED_BY_24_19.includes(`${f}::${line}`)
         && !REPLACED_BY_24_15.includes(`${f}::${line}`)
         && !REPLACED_BY_FIX_SYNC_BODY_LIMIT.includes(`${f}::${line}`)
+        && !REPLACED_BY_FIX_B04.includes(`${f}::${line}`)
         && !REPLACED_BY_24_17.includes(`${f}::${line}`)
         && !REPLACED_BY_FIX_SWITCH_APPARIEMENT.includes(`${f}::${line}`)
         && !REPLACED_BY_SELECT_MODE.includes(`${f}::${line}`)

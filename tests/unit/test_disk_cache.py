@@ -9,8 +9,11 @@ Covers:
   - AC #3: cold start without file → boot_cache empty, no publish
   - AC #9 (5.2): save produces new format with ha_name and suggested_area
   - AC #10 (5.2): load of 5.1 cache (without ha_name) returns ha_name="", suggested_area=None
+  - B-04: an interrupted save keeps the previous cache intact
 """
+import errno
 import json
+import logging
 import os
 import tempfile
 
@@ -112,6 +115,77 @@ class TestSavePublicationsCache:
         assert data["10"] == {"entity_type": "light", "published": True, "ha_name": "Lampe Salon", "suggested_area": "Salon", "node_ids": []}
         assert data["20"] == {"entity_type": "cover", "published": True, "ha_name": "Volet Chambre", "suggested_area": "Chambre", "node_ids": []}
         assert data["30"] == {"entity_type": "switch", "published": False, "ha_name": "Prise Bureau", "suggested_area": None, "node_ids": []}
+
+
+class TestSaveIsAtomic:
+    """B-04 — une écriture interrompue ne détruit jamais l'ancien cache."""
+
+    CACHE = "jeedom2ha_cache.json"
+
+    @staticmethod
+    def _publications(ha_name: str) -> dict:
+        mapping = type("MappingResult", (), {
+            "ha_entity_type": "light", "ha_name": ha_name, "suggested_area": None,
+        })()
+        return {10: type("PublicationDecision", (), {"mapping_result": mapping, "discovery_published": True})()}
+
+    @staticmethod
+    def _disk_full(*_args, **_kwargs):
+        raise OSError(errno.ENOSPC, "No space left on device")
+
+    @classmethod
+    def _dump_then_disk_full(cls, _obj, handle, **_kwargs):
+        handle.write('{"10": {"entity_type"')
+        cls._disk_full()
+
+    @pytest.mark.parametrize("step", ["dump", "fsync", "replace"])
+    def test_failed_save_keeps_previous_cache(self, tmp_path, monkeypatch, caplog, step):
+        from resources.daemon.cache import disk_cache
+
+        disk_cache.save_publications_cache(self._publications("Ancien"), str(tmp_path))
+        before = (tmp_path / self.CACHE).read_bytes()
+
+        if step == "dump":
+            monkeypatch.setattr(disk_cache.json, "dump", self._dump_then_disk_full)
+        else:
+            monkeypatch.setattr(disk_cache.os, step, self._disk_full)
+        with caplog.at_level(logging.ERROR, logger="resources.daemon.cache.disk_cache"):
+            disk_cache.save_publications_cache(self._publications("Nouveau"), str(tmp_path))
+        monkeypatch.undo()
+
+        assert (tmp_path / self.CACHE).read_bytes() == before
+        assert disk_cache.load_publications_cache(str(tmp_path))[10]["ha_name"] == "Ancien"
+        assert os.listdir(tmp_path) == [self.CACHE], "aucun fichier temporaire restant"
+        assert any("Échec sauvegarde cache disque" in r.getMessage() for r in caplog.records)
+
+    def test_failed_first_save_leaves_nothing(self, tmp_path, monkeypatch):
+        from resources.daemon.cache import disk_cache
+
+        monkeypatch.setattr(disk_cache.json, "dump", self._dump_then_disk_full)
+        disk_cache.save_publications_cache(self._publications("Nouveau"), str(tmp_path))
+
+        assert os.listdir(tmp_path) == []
+
+    def test_successful_save_replaces_cache_and_keeps_its_mode(self, tmp_path):
+        from resources.daemon.cache import disk_cache
+
+        disk_cache.save_publications_cache(self._publications("Ancien"), str(tmp_path))
+        os.chmod(tmp_path / self.CACHE, 0o640)
+        disk_cache.save_publications_cache(self._publications("Nouveau"), str(tmp_path))
+
+        assert disk_cache.load_publications_cache(str(tmp_path))[10]["ha_name"] == "Nouveau"
+        assert os.stat(tmp_path / self.CACHE).st_mode & 0o7777 == 0o640
+        assert os.listdir(tmp_path) == [self.CACHE]
+
+    def test_first_save_uses_default_file_mode(self, tmp_path):
+        """Sans cache existant, les droits restent ceux d'un fichier créé normalement (umask)."""
+        from resources.daemon.cache import disk_cache
+
+        disk_cache.save_publications_cache(self._publications("Nouveau"), str(tmp_path))
+        reference = tmp_path / "reference"
+        reference.touch()
+
+        assert os.stat(tmp_path / self.CACHE).st_mode == os.stat(reference).st_mode
 
 
 class TestLoadPublicationsCache:
