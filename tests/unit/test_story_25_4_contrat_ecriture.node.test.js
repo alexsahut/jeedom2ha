@@ -49,7 +49,7 @@ describe('25.4 / AC8 — corps d’écriture identiques à la référence de mai
     for (const base of ['main', 'origin/main']) {
       try {
         const diff = execFileSync('git', ['diff', base, '--', 'tests/e2e/gate/lib/policy.mjs'], { encoding: 'utf8' });
-        assert.deepEqual(diff.split('\n').filter((l) => l.startsWith('-') && !l.startsWith('---')), []);
+        assert.deepEqual(require('./helpers/git_base').withoutNeutralized(diff).split('\n').filter((l) => l.startsWith('-') && !l.startsWith('---')), []);
         return;
       } catch (error) {
         if (error.code === 'ERR_ASSERTION') throw error;

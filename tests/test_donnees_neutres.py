@@ -21,7 +21,7 @@ FORBIDDEN = frozenset((
     '7b1f4a83186e0f50bcdbe1d0adcd48f4b1e654cf7b66633b385bda68b6fff52d',
     'e07114b87152804375fd7a55ab60c29f86e75abeedd21b2b421fa11b8a9e0250',
 ))
-# Adresses 192.168.x.x admises comme exemples : aucune aujourd'hui (préférer 192.0.2.x, réservée à la documentation).
+# Adresses privées en 192.168 admises comme exemples : aucune aujourd'hui (préférer 192.0.2.x, réservée à la documentation).
 ALLOWED_ADDRESSES = frozenset()
 
 ADDRESS = re.compile(r"(?<![\d.])192\.168\.(?:\d{1,3}|[xX*])\.(?:\d{1,3}|[xX*])(?!\d)")
