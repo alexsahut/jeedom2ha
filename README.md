@@ -1,5 +1,7 @@
 # Jeedom2HA
 
+[English version](README.en.md)
+
 **Retrouvez vos équipements Jeedom dans Home Assistant, sans les reconfigurer à la main.**
 
 Jeedom2HA est un plugin Jeedom qui publie vos équipements dans Home Assistant par l'intermédiaire d'un broker MQTT, grâce à la découverte automatique (*MQTT Discovery*). Jeedom reste le moteur qui exécute vos scénarios et vos commandes ; Home Assistant devient une interface supplémentaire pour voir et piloter votre maison.
