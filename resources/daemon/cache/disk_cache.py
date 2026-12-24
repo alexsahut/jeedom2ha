@@ -107,6 +107,9 @@ def _normalize_loaded_node_ids(raw_node_ids) -> list:
 def save_publications_cache(publications: dict, data_dir: str) -> None:
     """Persist the current publications dict to disk.
 
+    The cache is written to a temporary file in ``data_dir`` then swapped in with
+    ``os.replace``: a failed write (disk full…) is logged and keeps the previous cache.
+
     Args:
         publications: Dict[int, PublicationDecision] — from app["publications"].
         data_dir: Absolute path to the data directory (must already exist).
@@ -144,12 +147,22 @@ def save_publications_cache(publications: dict, data_dir: str) -> None:
         _LOGGER.warning("[CACHE] data_dir introuvable : %s — cache non sauvegardé", data_dir)
         return
 
+    temp_path = f"{cache_path}.tmp"
     try:
-        with open(cache_path, "w", encoding="utf-8") as f:
+        with open(temp_path, "w", encoding="utf-8") as f:
+            if os.path.exists(cache_path):
+                os.chmod(temp_path, os.stat(cache_path).st_mode & 0o7777)
             json.dump(cache, f, ensure_ascii=False, indent=2)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(temp_path, cache_path)
         _LOGGER.info("[CACHE] Cache disque sauvegardé : %d entrées dans %s", len(cache), cache_path)
     except Exception as exc:
         _LOGGER.error("[CACHE] Échec sauvegarde cache disque : %s", exc)
+        try:
+            os.unlink(temp_path)
+        except OSError:
+            pass
 
 
 def load_publications_cache(data_dir: str) -> Dict[int, dict]:
