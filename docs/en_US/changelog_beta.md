@@ -8,7 +8,7 @@
 
 # 2026-12-24 — Shutters: only the buttons that work are offered
 
-- Home Assistant no longer offers « Ouvrir » (Open), « Fermer » (Close) or « Arrêter » (Stop) for a shutter that does not have the matching command (the order was refused); an adjustable sun blind (BSO) now opens and closes with its own buttons. Gates and garage doors: unchanged.
+- Home Assistant no longer offers « Ouvrir » (Open), « Fermer » (Close) or « Arrêter » (Stop) for a shutter that does not have the matching command (the order was refused); an adjustable sun blind (BSO) now opens and closes with its own buttons. Motorised gates and doors: unchanged.
 
 ---
 
