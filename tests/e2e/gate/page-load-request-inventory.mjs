@@ -29,6 +29,7 @@
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { statSync, readFileSync } from 'node:fs';
+import { requireGateEnv, requireGateOrigin } from './lib/gate-env.mjs';
 
 const GATE_TOOLS_DIR = process.env.JEEDOM2HA_GATE_TOOLS || '/home/dev/.openclaw/tools/jeedom2ha-gate';
 
@@ -46,13 +47,16 @@ function loadPlaywright() {
 
 let chromium;
 try {
+  requireGateOrigin();
+  for (const name of ['JEEDOM2HA_GATE_TOOLS', 'JEEDOM2HA_GATE_CREDENTIALS']) requireGateEnv(name);
   ({ chromium } = loadPlaywright());
 } catch (err) {
   console.error(err.message);
   process.exit(1);
 }
 
-const ORIGIN = 'https://domobox.example.org';
+// Défaut neutre, jamais contacté : l'outil s'arrête si la variable manque ou n'est pas une origine https exacte.
+const ORIGIN = process.env.JEEDOM2HA_GATE_ORIGIN || 'https://domobox.example.org';
 const LOGIN_PAGE_PATH = '/index.php';
 const PLUGIN_PAGE_PATH = '/index.php';
 const PLUGIN_PAGE_QUERY = { v: 'd', m: 'jeedom2ha', p: 'jeedom2ha' };

@@ -6,6 +6,7 @@
  */
 
 import { execFile } from 'node:child_process';
+import { requireGateEnv } from './gate-env.mjs';
 
 const SSH_TARGET = process.env.JEEDOM2HA_GATE_SSH || 'dev@192.0.2.21';
 const OVERRIDES = '/var/www/html/plugins/jeedom2ha/data/ha_overrides.json';
@@ -124,6 +125,7 @@ export function remoteWindowCommand(path, marker, beforeSize, afterSize) {
 
 export function runRemote(command) {
   return new Promise((resolve, reject) => {
+    requireGateEnv('JEEDOM2HA_GATE_SSH');
     execFile('ssh', ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=10', '-o', 'ServerAliveInterval=5', '-o', 'ServerAliveCountMax=3', SSH_TARGET, command], { encoding: 'utf8', timeout: 60_000 }, (error, stdout, stderr) => {
       if (error) reject(new Error(`ssh-echec: ${error.message}`));
       else resolve(stdout);

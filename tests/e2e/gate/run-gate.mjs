@@ -9,6 +9,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { assertNoOverrideOn, compareWitness, countWindow, takeWitness } from './lib/box-witness.mjs';
 import { installInterceptor, ROUTE_FETCH_TIMEOUT_MS } from './lib/interceptor.mjs';
 import { loadPlaywright } from './lib/playwright.mjs';
+import { requireGateEnv, requireGateOrigin } from './lib/gate-env.mjs';
 import {
   ac4Values,
   artifactsContain,
@@ -28,7 +29,8 @@ import { createState } from './lib/simulate.mjs';
 import { setRoomExclusionBase } from './lib/simulate.mjs';
 import { classifyRequest } from './lib/policy.mjs';
 
-const ORIGIN = 'https://domobox.example.org';
+// Défaut neutre, jamais contacté : l'outil s'arrête si la variable manque ou n'est pas une origine https exacte.
+const ORIGIN = process.env.JEEDOM2HA_GATE_ORIGIN || 'https://domobox.example.org';
 const PLUGIN = '/index.php?v=d&m=jeedom2ha&p=jeedom2ha';
 const CREDENTIALS = process.env.JEEDOM2HA_GATE_CREDENTIALS
   || '/home/dev/.config/jeedom2ha-gate/jeedom.env';
@@ -534,6 +536,8 @@ async function writeReport(reportDir, data, secrets) {
 /** Exécute le parcours puis garantit le témoin final et un rapport après témoin initial. */
 async function main() {
   const { parcours: modulePath, report: reportDir } = parseArgs();
+  requireGateOrigin();
+  for (const name of ['JEEDOM2HA_GATE_SSH', 'JEEDOM2HA_GATE_TOOLS', 'JEEDOM2HA_GATE_CREDENTIALS']) requireGateEnv(name);
   const ownDirectory = path.dirname(fileURLToPath(import.meta.url));
   await runChild(path.join(ownDirectory, 'interceptor-selftest.mjs'));
   const credentials = await readCredentials();
