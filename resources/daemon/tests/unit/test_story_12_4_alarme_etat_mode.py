@@ -416,8 +416,8 @@ async def test_ha_birth_and_broker_reconnect_republish_the_alarm_state_after_its
     assert topics.count(state_topic) == 1
     assert topics.index(state_topic) > topics.index(f"homeassistant/alarm_control_panel/jeedom2ha_{EQ}/config")
     assert [c for c in _calls(bridge) if c[0] == state_topic] == [(state_topic, "disarmed", {"qos": 1, "retain": True})]
-    # Aucun autre type ne republie son état (la lumière garde son comportement d'avant).
-    assert "jeedom2ha/7300/state" not in topics
+    # B-03 : à la reconnexion, la lumière republie aussi son état (une fois) ; à la naissance de HA, non.
+    assert topics.count("jeedom2ha/7300/state") == (1 if which == "reconnect" else 0)
 
 
 # --- AC4 : commandes par mode --------------------------------------------------------------------
