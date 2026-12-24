@@ -48,6 +48,8 @@ exclude pyproject.toml
 exclude Makefile
 exclude README.md
 exclude README.en.md
+exclude CONTRIBUTING.md
+exclude SECURITY.md
 
 # --- Fichiers de dev exclus du paquet (divergence #2 vs .rsync-plugin-deploy.filter) ---
 exclude CLAUDE.md

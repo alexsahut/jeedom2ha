@@ -1,0 +1,83 @@
+name: "Problème"
+description: "Quelque chose ne fonctionne pas comme prévu. / Something is not working as expected."
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Vous pouvez répondre en français ou en anglais. *You can answer in French or in English.*
+
+        **Ce ticket est public** : n'y mettez ni code, ni jeton, ni adresse, ni nom. Pour une faille de sécurité, n'ouvrez pas de ticket : suivez [SECURITY.md](https://github.com/alexsahut/jeedom2ha/blob/main/SECURITY.md).
+  - type: textarea
+    id: attendu
+    attributes:
+      label: "Attendu / Expected"
+      description: "Que devait-il se passer ? / What should have happened?"
+    validations:
+      required: true
+  - type: textarea
+    id: observe
+    attributes:
+      label: "Observé / Observed"
+      description: "Que se passe-t-il, et comment le reproduire ? Copiez le message d'erreur s'il y en a un. / What happens, and how can it be reproduced? Copy the error message if there is one."
+    validations:
+      required: true
+  - type: input
+    id: jeedom
+    attributes:
+      label: "Version de Jeedom / Jeedom version"
+      placeholder: "4.5.x"
+    validations:
+      required: true
+  - type: input
+    id: debian
+    attributes:
+      label: "Version de Debian / Debian version"
+      placeholder: "12"
+    validations:
+      required: true
+  - type: input
+    id: plugin
+    attributes:
+      label: "Version du plugin / Plugin version"
+      placeholder: "1.2.0"
+    validations:
+      required: true
+  - type: input
+    id: ha
+    attributes:
+      label: "Version de Home Assistant / Home Assistant version"
+      placeholder: "2026.12.x"
+    validations:
+      required: true
+  - type: input
+    id: broker
+    attributes:
+      label: "Broker MQTT et version / MQTT broker and version"
+      placeholder: "MQTT Manager, Mosquitto 2.x…"
+    validations:
+      required: true
+  - type: dropdown
+    id: installation
+    attributes:
+      label: "Méthode d'installation du plugin / Plugin installation method"
+      options:
+        - "Source GitHub dans Jeedom / GitHub source in Jeedom"
+        - "Archive GitHub / GitHub archive"
+        - "Autre (à préciser plus bas) / Other (explain below)"
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostic
+    attributes:
+      label: "Diagnostic pseudonymisé / Pseudonymised diagnostic"
+      description: "Téléchargez le diagnostic depuis le plugin en cochant « Pseudonymiser », relisez-le, puis glissez le fichier ici. / Download it from the plugin with « Pseudonymiser » ticked, read it through, then drop the file here."
+    validations:
+      required: false
+  - type: checkboxes
+    id: confidentialite
+    attributes:
+      label: "Confidentialité / Privacy"
+      options:
+        - label: "J'ai retiré codes, jetons, adresses et noms. / I have removed codes, tokens, addresses and names."
+          required: true
