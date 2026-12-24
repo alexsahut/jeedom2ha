@@ -402,6 +402,7 @@ Le plugin remonte l'état **réel** d'une lumière ou d'un volet seulement si l'
 
 Autres limites à connaître :
 
+- **Boutons d'un volet :** Home Assistant ne propose « Ouvrir », « Fermer » et « Arrêter » que si la commande Jeedom correspondante existe. Un volet qui n'a qu'un curseur se pilote par sa position. Les boutons d'un brise-soleil orientable (BSO) servent quand le volet n'a pas la paire monter/descendre.
 - **Aucune inversion de position.** Le plugin reprend la valeur de Jeedom telle quelle (0 = fermé, 100 = ouvert). Si un plugin Jeedom inverse cette échelle, la position affichée est inversée.
 - **Pas d'état intermédiaire** « en ouverture », « en fermeture » ou « arrêté » : seuls ouvert et fermé sont remontés.
 - **Valeur illisible ou hors de 0 à 100 :** rien n'est publié, Home Assistant garde la dernière valeur connue.

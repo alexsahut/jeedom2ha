@@ -70,6 +70,20 @@ BARRIER_MODE_DIRECT = "direct"
 BARRIER_MODE_TOGGLE = "toggle_on_state"
 
 
+def cover_motion_commands(commands: Optional[Dict[str, JeedomCmd]]) -> Dict[str, Optional[JeedomCmd]]:
+    """Commande Jeedom de chaque ordre HA d'un volet (OPEN / CLOSE / STOP), ``None`` si absente.
+
+    B-05 — source unique de la discovery (bouton annoncé) et de la traduction des ordres :
+    la paire FLAP complète d'abord, sinon la paire BSO complète, jamais mélangées. Sans paire
+    complète (volet à curseur), la famille FLAP si elle a un bouton, sinon la famille BSO.
+    """
+    commands = commands or {}
+    flap = (commands.get("FLAP_UP"), commands.get("FLAP_DOWN"))
+    bso = (commands.get("FLAP_BSO_UP"), commands.get("FLAP_BSO_DOWN"))
+    pair = next((p for p in (flap, bso) if all(p)), None) or (flap if any(flap) else bso)
+    return {"OPEN": pair[0], "CLOSE": pair[1], "STOP": commands.get("FLAP_STOP")}
+
+
 def _min_confidence(*confidences: str) -> str:
     """Return the worst confidence among the given values.
 

@@ -36,6 +36,7 @@ from sync.readback import _alarm_flag, normalize_alarm_mode_label  # Story 12.5
 ALARM_STATUS_LOGICAL_ID = "state"
 from sync import alarm_code as _alarm_code  # FR49 (CC-64) — limite d'essais (ALARM_LOCKOUT)
 from sync.alarm_code import alarm_code_configured, alarm_code_matches, alarm_code_unreadable  # FR49 (CC-64)
+from mapping.cover import cover_motion_commands  # B-05
 from mapping.climate import (  # Story 24.15
     CHANNEL_MODE as CLIMATE_CHANNEL_MODE,
     CHANNEL_SETPOINT as CLIMATE_CHANNEL_SETPOINT,
@@ -651,15 +652,11 @@ class CommandSynchronizer:
                 return self._translate_barrier_command(mapping, parsed, payload_upper)
 
             if mapping.ha_entity_type == "cover":
-                command_by_payload = {
-                    "OPEN": "FLAP_UP",
-                    "CLOSE": "FLAP_DOWN",
-                    "STOP": "FLAP_STOP",
-                }
-                command_key = command_by_payload.get(payload_upper)
-                if not command_key:
+                # B-05 — même table que la discovery : ordre traduit = bouton annoncé.
+                motion_commands = cover_motion_commands(commands)
+                if payload_upper not in motion_commands:
                     return None, "invalid_command_payload"
-                cmd = commands.get(command_key)
+                cmd = motion_commands[payload_upper]
                 if cmd is None:
                     return None, "missing_action_command"
                 try:

@@ -32,6 +32,7 @@ from sync.readback import (
 from sync.readback import barrier_mode  # Story 24.7 (M1)
 from sync.alarm_code import alarm_code_configured  # FR49 (CC-64)
 from mapping.alarm_control_panel import alarm_supported_features  # FR49 (CC-64)
+from mapping.cover import cover_motion_commands  # B-05
 from mapping.climate import (  # Story 24.15
     CHANNEL_ACTION,
     CHANNEL_CURRENT_TEMPERATURE,
@@ -729,7 +730,7 @@ class DiscoveryPublisher:
         """Build the MQTT Discovery JSON payload for a cover entity.
 
         Includes conditional fields based on capabilities:
-        - stop → payload_stop
+        - open / close / stop → payload when its Jeedom command exists, else ``null`` (B-05)
         - position → position_topic, set_position_topic, position_open/closed
         - BSO → device_class = "blind" instead of "shutter"
         """
@@ -779,6 +780,12 @@ class DiscoveryPublisher:
         # Conditional: Stop
         if getattr(caps, "has_stop", False):
             payload["payload_stop"] = "STOP"
+
+        # B-05 — un bouton de volet n'est annoncé que si son ordre est traduit
+        # (sync/command.py) ; ``null`` le retire, un champ omis rend le défaut de HA.
+        if any(str(key).startswith("FLAP_") for key in (mapping.commands or {})):
+            for order, cmd in cover_motion_commands(mapping.commands).items():
+                payload[f"payload_{order.lower()}"] = order if cmd is not None else None
 
         # Conditional: Position
         if getattr(caps, "has_position", False):

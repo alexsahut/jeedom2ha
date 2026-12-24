@@ -402,8 +402,9 @@ function restoreHaActionPendingState($button, snapshot) {
 }
 
 function showHaActionFeedback(payload) {
+  // `showAlert` rend du HTML et le message cite des noms libres : échappé, comme `showActionFeedback` de la surface.
   $('#div_alert').showAlert({
-    message: buildHaActionUserMessage(payload),
+    message: escapeRoomExclusionText(buildHaActionUserMessage(payload)),
     level: getHaActionAlertLevel(payload),
   });
 }
