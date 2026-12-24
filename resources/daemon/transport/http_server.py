@@ -1408,6 +1408,9 @@ async def _republish_all_from_cache_body(app: web.Application, reason: str) -> N
         return
 
     if not published_entries:
+        if reason == "broker_reconnect":
+            # B-03 — des secondaires peuvent être publiées sous une principale refusée (Story 19.2).
+            await _republish_known_states(app)
         if reason == "ha_birth":
             _LOGGER.info(
                 "[BOOTSTRAP] Birth HA reçu — aucune entité publiée en mémoire, republication ignorée "
@@ -1575,6 +1578,7 @@ async def _republish_scenarios_only(app, reason: str) -> None:
     publisher_registry = PublisherRegistry(publisher)
     if reason == "broker_reconnect":
         await _replay_deferred_discovery_unpublish(publisher, app.get("pending_discovery_unpublish", {}))
+        await _republish_known_states(app)  # B-03 — secondaires publiées sous une principale refusée
     await _republish_scenarios_from_cache(app, publisher_registry, mqtt_bridge, app.get("topology"), reason)
 
 
