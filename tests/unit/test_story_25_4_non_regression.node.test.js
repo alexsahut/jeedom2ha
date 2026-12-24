@@ -11,7 +11,7 @@ const assert = require('node:assert/strict');
 const M = require('../../desktop/js/jeedom2ha_mapping_override.js');
 const O = require('../../desktop/js/jeedom2ha_overview.js');
 const W = require('../../desktop/js/jeedom2ha_workview.js');
-const { diffAgainstBase, fileAtBase, removedLines } = require('./helpers/git_base');
+const { diffAgainstBase, fileAtBase, removedLines, withoutNeutralized } = require('./helpers/git_base');
 const { FIXTURE, phpAvailable, SCENE, clone } = require('./helpers/page_b_harness');
 const { startWorkview, openCard } = require('./helpers/workview_harness');
 const { makeScene } = require('./helpers/big_scene');
@@ -591,7 +591,7 @@ describe('25.4 / AC31 — le démon, les routes et les artefacts figés ne chang
     // Ligne retirée -> « fichier::ligne » (fichier lu dans l'en-tête `diff --git` qui la précède).
     let file = null;
     const removed = [];
-    for (const l of diff.split('\n')) {
+    for (const l of withoutNeutralized(diff).split('\n')) {
       if (l.startsWith('diff --git ')) file = l.split(' b/').pop();
       else if (removedLines(l).length) removed.push({ file, line: l.slice(1).trim() });
     }

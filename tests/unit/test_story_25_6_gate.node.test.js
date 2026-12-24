@@ -30,7 +30,7 @@ test('25.6 gate — lib/policy.mjs n’est pas modifié par la story (Story 25.8
   for (const base of ['main', 'origin/main']) {
     try {
       const diff = execFileSync('git', ['diff', '-U0', base, '--', 'tests/e2e/gate/lib/policy.mjs'], { encoding: 'utf8', cwd: root });
-      assert.deepEqual(diff.split('\n').filter((l) => l.startsWith('-') && !l.startsWith('---')), [], 'policy.mjs : aucune ligne retirée');
+      assert.deepEqual(require('./helpers/git_base').withoutNeutralized(diff).split('\n').filter((l) => l.startsWith('-') && !l.startsWith('---')), [], 'policy.mjs : aucune ligne retirée');
       return;
     } catch (error) {
       if (error.code === 'ERR_ASSERTION') throw error;

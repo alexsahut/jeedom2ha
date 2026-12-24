@@ -21,7 +21,8 @@ function diffAgainstMain(file) {
   }
   return null;
 }
-const removedLines = (diff) => diff.split('\n').filter((l) => l.startsWith('-') && !l.startsWith('---'));
+const { withoutNeutralized } = require('./helpers/git_base');
+const removedLines = (diff) => withoutNeutralized(diff).split('\n').filter((l) => l.startsWith('-') && !l.startsWith('---'));
 
 test('25.3 gate — le parcours page-principale-b passe le garde-fou du lanceur et est valide', async () => {
   const { loadParcours, isValidParcours } = await import(gate('run-gate.mjs'));

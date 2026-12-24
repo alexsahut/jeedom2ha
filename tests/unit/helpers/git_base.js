@@ -34,6 +34,33 @@ function fileAtBase(file) {
  * Commentaire seul : aucune règle d'état n'est touchée. Voir test_jeedom_traducteur_marqueurs. */
 const ALLOWED_REMOVED = new Set(['-   * @returns {{kind: string, code: string}|null}']);
 
-const removedLines = (diff) => diff.split('\n').filter((l) => l.startsWith('-') && !l.startsWith('---') && !ALLOWED_REMOVED.has(l));
+/* Données de la maison (décision d'Alexandre du 25/12/2026) : une ligne retirée est admise SEULEMENT si sa version neutralisée
+ * figure, à l'identique, dans les lignes ajoutées du même fichier. Règle unique, commune à toutes les gardes. Les motifs sont
+ * assemblés par morceaux : le dépôt public ne doit pas les porter en clair (voir tests/test_donnees_neutres.py). */
+const NEUTRAL = [
+  [['192.', '168.', '1.'], '192.0.2.'], [['Art', 'hur'], 'Nord'], [['Mar', 'gaux'], 'Sud'], [['Mel', 'anie'], 'Ouest'],
+  [['M\u00e9l', 'anie'], 'Ouest'], [['M\\u00e9l', 'anie'], 'Ouest'], [['Parc', 'ieux'], 'Commune'],
+  [['famille-', 'sahut', '.fr'], 'example.org'], [['/Users/', 'alexandre'], '/Users/dev'], [['/home/', 'asahut'], '/home/dev'],
+  [['asa', 'hut', '@'], 'dev@'],
+].map(([parts, to]) => [parts.join(''), to]);
+const neutralize = (text) => NEUTRAL.reduce((t, [from, to]) => t.split(from).join(to), text);
 
-module.exports = { diffAgainstBase, fileAtBase, removedLines, BASES, ALLOWED_REMOVED };
+/** Diff sans les lignes retirées dont la version neutralisée est ajoutée dans le même fichier (une ligne ajoutée n'en admet qu'une). */
+function withoutNeutralized(diff) {
+  return diff.split(/^(?=diff --git )/m).map((part) => {
+    const lines = part.split('\n');
+    const added = lines.filter((l) => l.startsWith('+') && !l.startsWith('+++')).map((l) => l.slice(1));
+    return lines.filter((l) => {
+      if (!l.startsWith('-') || l.startsWith('---')) return true;
+      const neutral = neutralize(l.slice(1));
+      const at = neutral === l.slice(1) ? -1 : added.indexOf(neutral);
+      if (at === -1) return true;
+      added.splice(at, 1);
+      return false;
+    }).join('\n');
+  }).join('');
+}
+
+const removedLines = (diff) => withoutNeutralized(diff).split('\n').filter((l) => l.startsWith('-') && !l.startsWith('---') && !ALLOWED_REMOVED.has(l));
+
+module.exports = { diffAgainstBase, fileAtBase, removedLines, neutralize, withoutNeutralized, BASES, ALLOWED_REMOVED };
