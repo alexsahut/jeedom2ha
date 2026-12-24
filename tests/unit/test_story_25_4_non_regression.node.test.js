@@ -486,6 +486,12 @@ describe('25.4 / AC31 — le démon, les routes et les artefacts figés ne chang
     "core/class/jeedom2ha.class.php::return 0; // rien touché : avertissement déjà journalisé, listeners existants conservés",
     "core/class/jeedom2ha.class.php::log::add(__CLASS__, 'info', '[STATE-LISTENER] ' . $count . ' listener(s) état (re)enregistré(s)');",
   ];
+  // B-02 — les ordres en attente sont abandonnés à l'arrêt du pont : l'ordre reçu porte la session du pont qui l'a reçu.
+  // Admis dans son fichier seulement.
+  const REPLACED_BY_B_02 = [
+    "resources/daemon/transport/mqtt_client.py::self._loop.call_soon_threadsafe(self._dispatch_command_message, topic, payload)",
+    "resources/daemon/transport/mqtt_client.py::def _dispatch_command_message(self, topic: str, payload: str) -> None:",
+  ];
 
   it('git diff --stat sur les scripts de déploiement : vide (hors le correctif DEPLOY_VENV_FIX de deploy-to-box.sh)', () => {
     const diff = diffAgainstBase(['--stat'], ['scripts/parity-snapshot.sh', 'scripts/deploy-inventory-diff.sh']);
@@ -522,7 +528,8 @@ describe('25.4 / AC31 — le démon, les routes et les artefacts figés ne chang
         && !REPLACED_BY_BARRIER_STATE_SENSOR.includes(`${f}::${line}`)
         && !REPLACED_BY_12_4.includes(`${f}::${line}`)
         && !REPLACED_BY_12_5.includes(`${f}::${line}`)
-        && !REPLACED_BY_12_6.includes(`${f}::${line}`))
+        && !REPLACED_BY_12_6.includes(`${f}::${line}`)
+        && !REPLACED_BY_B_02.includes(`${f}::${line}`))
       .map(({ line }) => line);
     assert.deepEqual(unexpected, []);
   });
