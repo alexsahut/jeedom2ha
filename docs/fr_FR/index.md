@@ -13,7 +13,7 @@ L'écran du plugin ne porte pas de phrase d'aide : un état s'y lit à sa couleu
 1. [Premiers pas](premiers-pas.md) — une page pour démarrer.
 2. [Présentation et mots du plugin](#présentation) — dont [À savoir avant tout](#à-savoir-avant-tout).
 3. [Glossaire des états](#glossaire-des-états) — couleur, icône, mot.
-4. [Prérequis et installation](#prérequis-et-installation) — et [Installer depuis GitHub (beta)](installation-github.md).
+4. [Prérequis et installation](#prérequis-et-installation) — et [Installer depuis GitHub](installation-github.md).
 5. [Les écrans](#les-écrans), un par section :
    - [La barre d'état](#la-barre-détat) · [La page maison et les puces](#la-page-maison-et-les-puces) · [À faire](#à-faire)
    - [La pièce et la fiche](#la-pièce-et-la-fiche) · [Corriger le type](#corriger-le-type) · [Choisir ce qui est publié](#choisir-ce-qui-est-publié) ([Exclure une pièce](#exclure-une-pièce))
@@ -115,8 +115,8 @@ Le détail des règles (priorités entre états, catégories de commande, chiffr
 
 **Installation**
 
-1. Installez le plugin à partir d'une archive GitHub, en suivant [Installer depuis GitHub (beta)](installation-github.md). Il n'est pas encore disponible sur le Market Jeedom.
-2. Sur la page du plugin, lancez l'installation des dépendances et attendez la fin de l'opération (suivie dans le journal `jeedom2ha`).
+1. Dans Jeedom, ajoutez le plugin depuis la source Github, branche `stable`, en suivant [Installer depuis GitHub](installation-github.md). C'est un plugin gratuit, sous licence AGPL, distribué sur GitHub.
+2. Activez le plugin : l'installation des dépendances se lance d'elle-même. Attendez qu'elle soit terminée (suivie dans le journal `jeedom2ha_packages`).
 3. Ouvrez la page du plugin : le [guide de démarrage](#le-guide-de-démarrage) vous accompagne jusqu'à la première publication.
 
 ---

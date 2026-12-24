@@ -1,47 +1,49 @@
-# Installing from GitHub (beta)
+# Installing from GitHub
 
-This page describes how to install jeedom2ha **from a GitHub archive**, without going through the Jeedom Market. It is intended for beta testers who want to try the plugin before (or outside) a publication on the Market.
+jeedom2ha is a free plugin, under the AGPL licence, distributed on GitHub. Jeedom can install a plugin directly from GitHub and then offer its updates: this is the recommended method, described below. A [ZIP archive](#fallback-method-the-zip-archive) remains available as a fallback.
 
-The plugin is not yet available on the Market: this page is the only way to install it. The prerequisites are in [Requirements and installation](index.md#requirements-and-installation).
+The branch to use is **`stable`**. The `beta` branch is reserved for testing.
 
----
-
-## Which branch should I download?
-
-As of the date this page was written (October 2026), the **`main`** branch is the reference for this installation. The `beta` branch will only become the reference branch **once it has been released**; until that is announced, use `main`. This page will then be updated.
+> The steps in Jeedom were taken from the code of Jeedom 4.5 and 4.6; they have not been tested on a real installation as of the date this page was written.
 
 ---
 
 ## Prerequisites
 
-- Jeedom version 4.5 or higher, on Debian 12.
+- Jeedom version 4.5 or higher, on Debian 12, with Internet access and an administrator account.
 - An **MQTT broker**: a local Mosquitto or a broker already in service. The connection settings are described in the section [Connecting to the MQTT broker](index.md#connection-to-the-mqtt-broker) of the guide.
 - **Home Assistant** with the MQTT integration running and automatic discovery (*discovery*) enabled.
-- Command-line access to the Jeedom machine, with administrator rights (`sudo`).
 
 ---
 
 ## Installation
 
-### 1. Get the archive
+The Jeedom labels are given in French, with an English explanation.
 
-Download the archive of the `main` branch from this address:
+### 1. Enable the Github source in Jeedom
 
-`https://github.com/alexsahut/jeedom2ha/archive/refs/heads/main.zip`
+1. Open **Réglages → Système → Configuration** (Settings → System → Configuration), tab **« Mises à jour/Market »** (Updates/Market).
+2. Under **« Configuration des dépôts »** (Repository configuration), open the **« Github »** tab and tick **« Activer Github »** (Enable Github). Leave the other fields as they are.
+3. Save the configuration.
 
-### 2. Extract and place the plugin
+### 2. Add the plugin
 
-The GitHub archive contains a folder named **`jeedom2ha-main`**. It must be renamed to **`jeedom2ha`** and placed under `/var/www/html/plugins/`.
+1. Open **Plugins → Gestion des plugins** (Plugins → Plugin management). In the **« Gestion »** (Management) area, click the **« Plugins »** tile (**+** icon): the **« Ajouter un plugin »** (Add a plugin) window opens.
+2. In **« Type de source »** (Source type), choose **« Github »**, then fill in the fields:
 
-```bash
-unzip main.zip
-sudo mv jeedom2ha-main /var/www/html/plugins/jeedom2ha
-sudo chown -R www-data:www-data /var/www/html/plugins/jeedom2ha
-```
+| Field | Value |
+| --- | --- |
+| « ID logique du plugin » (Plugin logical ID) | `jeedom2ha` |
+| « Utilisateur ou organisation du dépôt » (Repository user or organisation) | `alexsahut` |
+| « Nom du dépôt » (Repository name) | `jeedom2ha` |
+| « Token (facultatif) » (Token, optional) | leave empty |
+| « Branche » (Branch) | `stable` |
 
-The folder name matters: Jeedom only recognises the plugin if it is located in `plugins/jeedom2ha`.
+3. Click **« Sauvegarder »** (Save): Jeedom downloads and installs the plugin. Then reload the **Gestion des plugins** (Plugin management) page: jeedom2ha appears there.
 
-The archive also contains development folders (`tests/`, `scripts/`, `_bmad-output/`, `docs/`) which have no effect on Jeedom: you can leave them in place. A package stripped of these folders will be provided by the releases.
+> **The « Branche » (Branch) field offers `master` by default: replace it with `stable`.** This repository has no `master` branch.
+
+The window displays a warning from Jeedom: its team does not assist with plugins installed from a source other than the Market, and such an installation leads to the « perte globale d'assistance » (overall loss of assistance) on its part. Read it before continuing. For jeedom2ha, ask for help on the project's [Issues](https://github.com/alexsahut/jeedom2ha/issues) page.
 
 ### 3. Enable the plugin
 
@@ -70,27 +72,62 @@ The installation is successful when the plugin page in Jeedom **lists the discov
 
 ---
 
-## Upgrade and rollback
+## Update and rollback
 
-> This procedure is described here; it has not been tested on a real installation as of the date this page was written.
+> These procedures are described here; they have not been tested on a real installation as of the date this page was written.
 
-**Before any upgrade, keep a copy of the old folder outside `/var/www/html/plugins/`** (for example in your home folder), so that Jeedom does not take it for a plugin:
+**Before any update**, make a Jeedom backup (**Réglages → Système → Sauvegardes** (Settings → System → Backups)). You can also keep a copy of the plugin folder, **outside `/var/www/html/plugins/`** so that Jeedom does not take it for a plugin:
 
 ```bash
 sudo cp -a /var/www/html/plugins/jeedom2ha ~/jeedom2ha.sauvegarde
 ```
 
-**Upgrade**: download the archive again, extract it, then copy its contents **over** the existing folder. Do not use `mv` to a folder that already exists: the new folder would end up nested inside the old one and Jeedom would keep running the old version.
+**Update**: open **Réglages → Système → Centre de mise à jour** (Settings → System → Update centre) and click **« Vérifier les mises à jour »** (Check for updates). When the `stable` branch has changed, the jeedom2ha line offers **« Mettre à jour »** (Update). Then re-run the dependencies if Jeedom asks for it, and check that the daemon is « OK ».
+
+**Rollback**: Jeedom does not offer to return to the previous version from this page. Two options:
+
+- restore the Jeedom backup: the whole of Jeedom then goes back to the date of the backup, not only the plugin;
+- put the copy of the folder back in place of `plugins/jeedom2ha`, then restart the daemon:
 
 ```bash
-unzip main.zip
-sudo cp -a jeedom2ha-main/. /var/www/html/plugins/jeedom2ha/
+sudo mv /var/www/html/plugins/jeedom2ha ~/jeedom2ha.remplace
+sudo cp -a ~/jeedom2ha.sauvegarde /var/www/html/plugins/jeedom2ha
 sudo chown -R www-data:www-data /var/www/html/plugins/jeedom2ha
 ```
 
-Then re-run the dependencies if Jeedom asks for it, then restart the daemon. Files from the old version that no longer exist in the new one are not deleted by this copy; if in doubt, start again from a clean installation (rollback below, then initial installation).
+After a rollback by copying the folder, **« Réinstaller »** (Reinstall) in the update centre would put the recent version back.
 
-**Rollback**: restore the archive or the folder kept previously in place of the `plugins/jeedom2ha` folder, reset the permissions (`chown -R www-data:www-data`), then restart the daemon.
+---
+
+## Fallback method: the ZIP archive
+
+Use it only if the Github source cannot be used. **Jeedom then does not offer the plugin updates**: it is up to you to repeat the operation. You need command-line access to the Jeedom machine, with administrator rights (`sudo`).
+
+Download the archive of the `stable` branch: `https://github.com/alexsahut/jeedom2ha/archive/refs/heads/stable.zip`. It contains a folder **`jeedom2ha-stable`**, to be renamed to **`jeedom2ha`**: Jeedom only recognises the plugin under this name.
+
+```bash
+unzip stable.zip
+sudo mv jeedom2ha-stable /var/www/html/plugins/jeedom2ha
+sudo chown -R www-data:www-data /var/www/html/plugins/jeedom2ha
+```
+
+Then continue from the step [Enable the plugin](#3-enable-the-plugin).
+
+**To update from an archive**, back up as above, then copy the contents **over** the existing folder (an `mv` would nest the new folder inside the old one) and restart the daemon:
+
+```bash
+unzip stable.zip
+sudo cp -a jeedom2ha-stable/. /var/www/html/plugins/jeedom2ha/
+sudo chown -R www-data:www-data /var/www/html/plugins/jeedom2ha
+```
+
+### Moving from a ZIP archive to the Github source
+
+> Deduced from the code of Jeedom 4.5 and 4.6, not tested on a real installation. Make a backup first.
+
+Do not remove the plugin: follow steps [1](#1-enable-the-github-source-in-jeedom) and [2](#2-add-the-plugin) above with the same logical ID `jeedom2ha`. Jeedom then links the plugin already present to the Github source and installs the `stable` branch over it. Files that no longer exist in the new version may remain in place.
+
+If the download fails, the window may still display « Sauvegarde réussie » (Saved successfully): check the `update` log and the jeedom2ha line in the update centre.
 
 ---
 
