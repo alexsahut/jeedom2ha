@@ -6,6 +6,12 @@
 
 ---
 
+# 2026-12-24 — Volets : seuls les boutons qui fonctionnent sont proposés
+
+- Home Assistant ne propose plus « Ouvrir », « Fermer » ou « Arrêter » pour un volet qui n'a pas la commande correspondante (l'ordre était refusé) ; un brise-soleil orientable (BSO) s'ouvre et se ferme maintenant avec ses propres boutons. Portails et portes motorisées : inchangés.
+
+---
+
 # 2026-12-22 — Portails et portes motorisées en mode bascule : « Ouvrir » et « Fermer » comme dans Homebridge
 
 - Pour un portail ou une porte motorisée piloté par une **bascule**, « Ouvrir » et « Fermer » envoient maintenant la bascule **même quand l'état est « arrêté » (253) ou inconnu** : la logique Jeedom (scénario ou virtuel) décide du mouvement, comme avec Homebridge. Avant, le plugin refusait ces ordres à sa place.

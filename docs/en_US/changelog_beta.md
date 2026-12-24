@@ -6,6 +6,12 @@
 
 ---
 
+# 2026-12-24 — Shutters: only the buttons that work are offered
+
+- Home Assistant no longer offers « Ouvrir » (Open), « Fermer » (Close) or « Arrêter » (Stop) for a shutter that does not have the matching command (the order was refused); an adjustable sun blind (BSO) now opens and closes with its own buttons. Motorised gates and doors: unchanged.
+
+---
+
 # 2026-12-22 — Motorised gates and doors in toggle mode: « Ouvrir » (Open) and « Fermer » (Close) as in Homebridge
 
 - For a motorised gate or door driven by a **toggle** (a single command that starts or reverses the movement), « Ouvrir » (Open) and « Fermer » (Close) now send the toggle **even when the state is « arrêté » (stopped) (253) or unknown**: the Jeedom logic (scenario (Jeedom automation) or virtual (software-defined device)) decides the movement, as with Homebridge. Before, the plugin refused these orders on its own.

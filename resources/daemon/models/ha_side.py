@@ -99,7 +99,12 @@ def capabilities_from_payload(ha_entity_type: str, payload: Optional[dict]) -> O
         add("on_off")
     if payload.get("brightness_command_topic"):
         add("brightness")
-    if ha_entity_type in ("cover", "valve") and has_command:
+    if ha_entity_type == "valve" and has_command:
+        add("open_close")
+    # B-05 — ``null`` retire le bouton dans Home Assistant ; un champ absent vaut son défaut.
+    # « Ouvrir / fermer » se dit d'un bloc à l'écran : il faut donc les deux boutons.
+    if (ha_entity_type == "cover" and has_command
+            and payload.get("payload_open", "OPEN") and payload.get("payload_close", "CLOSE")):
         add("open_close")
     if ha_entity_type == "cover" and payload.get("payload_stop"):
         add("stop")
