@@ -115,7 +115,7 @@ Le détail des règles (priorités entre états, catégories de commande, chiffr
 
 **Installation**
 
-1. Installez le plugin depuis le Market Jeedom. Pour une installation hors Market à partir d'une archive GitHub, suivez plutôt [Installer depuis GitHub (beta)](installation-github.md).
+1. Installez le plugin à partir d'une archive GitHub, en suivant [Installer depuis GitHub (beta)](installation-github.md). Il n'est pas encore disponible sur le Market Jeedom.
 2. Sur la page du plugin, lancez l'installation des dépendances et attendez la fin de l'opération (suivie dans le journal `jeedom2ha`).
 3. Ouvrez la page du plugin : le [guide de démarrage](#le-guide-de-démarrage) vous accompagne jusqu'à la première publication.
 
@@ -433,7 +433,7 @@ L'état numérique suit la convention « barrière » (celle de Z-Wave et du plu
 
 Limites à connaître :
 
-- **Jamais de bascule à l'aveugle.** Juste avant d'envoyer la bascule, le plugin **relit l'état dans Jeedom** ; c'est cette valeur qui décide. L'ordre est **refusé** si la relecture échoue, ou si le portail est déjà dans la position demandée ou en route vers elle (« Ouvrir » refusé s'il est ouvert ou en ouverture, « Fermer » s'il est fermé ou en fermeture). Chaque refus est écrit dans le journal du démon.
+- **État relu avant chaque bascule.** Juste avant d'envoyer la bascule, le plugin **relit l'état dans Jeedom** ; c'est cette valeur qui décide. L'ordre est **refusé** si la relecture échoue, ou si le portail est déjà dans la position demandée ou en route vers elle (« Ouvrir » refusé s'il est ouvert ou en ouverture, « Fermer » s'il est fermé ou en fermeture). Chaque refus est écrit dans le journal du démon.
 - **Ordre dans le sens contraire d'un mouvement** (« Ouvrir » pendant la fermeture, « Fermer » pendant l'ouverture) : la bascule est transmise et **la logique Jeedom décide** (arrêt ou inversion selon l'installation).
 - **Portail arrêté (253) ou état inconnu** : « Ouvrir » et « Fermer » sont transmis dans les deux sens, **la logique Jeedom décide** du mouvement ; le plugin ne s'appuie sur aucune mémoire de sens. Le démon écrit alors une ligne d'avertissement (`send_barrier_toggle_uncertain`) dans son journal. Si le portail part dans le sens contraire de la demande, une seconde ligne (`barrier_direction_mismatch`) le signale, sans aucune action. **Si votre logique Jeedom n'a rien à faire dans ce cas (par exemple pas de mémoire de sens valable), le portail peut ne pas bouger : ce n'est pas un refus du plugin, la ligne `command_executed` du journal le montre.** Le plugin n'envoie jamais de seconde bascule de lui-même.
 - **Une bascule à la fois.** Après l'envoi d'une bascule (ou un échec de l'envoi vers Jeedom), toute nouvelle bascule du même équipement est refusée jusqu'à ce que Jeedom signale **le mouvement attendu** : en ouverture ou ouvert après « Ouvrir », en fermeture ou fermé après « Fermer » (ou l'état arrêté, après un ordre envoyé pendant un mouvement). Après un ordre envoyé depuis l'état arrêté ou inconnu, **tout changement d'état** signalé ensuite par Jeedom débloque, dans un sens comme dans l'autre. Une autre valeur (ancienne valeur arrivée en retard, valeur illisible) ne débloque rien. Deux appuis rapides n'envoient donc qu'une impulsion.
@@ -757,4 +757,4 @@ Les actions « Republier » et « Supprimer de Home Assistant » peuvent demande
 
 ### Annexe : historique des versions
 
-Voir le [changelog](changelog.md).
+Voir le [changelog](changelog.md) et, pour les nouveautés de la bêta, le [changelog beta](changelog_beta.md).
