@@ -774,10 +774,16 @@ class DiscoveryPublisher:
             payload["state_opening"] = "opening"
             payload["state_closing"] = "closing"
             payload["state_stopped"] = "stopped"
-            payload["payload_stop"] = None
-        else:
-            # B-05 — un bouton n'est annoncé que si son ordre est traduit (sync/command.py) ;
-            # ``null`` le retire, alors qu'un champ omis rend le défaut de HA.
+            if not getattr(caps, "has_stop", False):
+                payload["payload_stop"] = None
+
+        # Conditional: Stop
+        if getattr(caps, "has_stop", False):
+            payload["payload_stop"] = "STOP"
+
+        # B-05 — un bouton de volet n'est annoncé que si son ordre est traduit
+        # (sync/command.py) ; ``null`` le retire, un champ omis rend le défaut de HA.
+        if any(str(key).startswith("FLAP_") for key in (mapping.commands or {})):
             for order, cmd in cover_motion_commands(mapping.commands).items():
                 payload[f"payload_{order.lower()}"] = order if cmd is not None else None
 

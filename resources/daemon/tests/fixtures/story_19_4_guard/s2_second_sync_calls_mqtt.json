@@ -1868,6 +1868,7 @@
       "name": null,
       "object_id": "jeedom2ha_2000",
       "optimistic": false,
+      "payload_stop": null,
       "origin": {
         "name": "jeedom2ha",
         "sw_version": "0.2.0"
@@ -1911,6 +1912,7 @@
       "name": null,
       "object_id": "jeedom2ha_2001",
       "optimistic": true,
+      "payload_stop": null,
       "origin": {
         "name": "jeedom2ha",
         "sw_version": "0.2.0"
@@ -1954,14 +1956,15 @@
       "name": null,
       "object_id": "jeedom2ha_2002",
       "optimistic": true,
+      "payload_stop": null,
       "origin": {
         "name": "jeedom2ha",
         "sw_version": "0.2.0"
       },
       "payload_available": "online",
-      "payload_close": "CLOSE",
+      "payload_close": null,
       "payload_not_available": "offline",
-      "payload_open": "OPEN",
+      "payload_open": null,
       "position_closed": 0,
       "position_open": 100,
       "position_topic": "jeedom2ha/2002/position",
@@ -2045,6 +2048,7 @@
       "name": null,
       "object_id": "jeedom2ha_2004",
       "optimistic": true,
+      "payload_stop": null,
       "origin": {
         "name": "jeedom2ha",
         "sw_version": "0.2.0"
@@ -2088,6 +2092,7 @@
       "name": null,
       "object_id": "jeedom2ha_2005",
       "optimistic": false,
+      "payload_stop": null,
       "origin": {
         "name": "jeedom2ha",
         "sw_version": "0.2.0"
@@ -2131,6 +2136,7 @@
       "name": null,
       "object_id": "jeedom2ha_2006",
       "optimistic": false,
+      "payload_stop": null,
       "origin": {
         "name": "jeedom2ha",
         "sw_version": "0.2.0"
@@ -2178,6 +2184,7 @@
       "name": null,
       "object_id": "jeedom2ha_2007",
       "optimistic": true,
+      "payload_stop": null,
       "origin": {
         "name": "jeedom2ha",
         "sw_version": "0.2.0"

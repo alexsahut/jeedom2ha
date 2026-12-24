@@ -401,6 +401,7 @@ The plugin reports the **real** state of a light or a shutter only if the Jeedom
 
 Other limits to know about:
 
+- **Buttons of a shutter:** Home Assistant only offers « Ouvrir » (Open), « Fermer » (Close) and « Arrêter » (Stop) if the matching Jeedom command exists. A shutter that only has a slider is controlled by its position. The buttons of an adjustable sun blind (BSO) are used when the shutter does not have the up/down pair.
 - **No position inversion.** The plugin takes Jeedom's value as is (0 = closed, 100 = open). If a Jeedom plugin inverts this scale, the displayed position is inverted.
 - **No intermediate state** such as « en ouverture » (opening), « en fermeture » (closing) or « arrêté » (stopped): only open and closed are reported.
 - **Unreadable value or outside 0 to 100:** nothing is published, and Home Assistant keeps the last known value.

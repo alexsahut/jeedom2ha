@@ -256,13 +256,14 @@ def test_barrier_nature_has_a_single_source():
     assert "payload_stop" not in payload
 
 
-def test_flap_discovery_payload_is_unchanged():
+def test_flap_discovery_payload_has_no_barrier_field():
     eq = _eq(GATE_ID, [_cmd(1, "FLAP_UP"), _cmd(2, "FLAP_DOWN"),
                        _cmd(3, "FLAP_STATE", "info", "binary", "1")])
     payload = DiscoveryPublisher(MagicMock()).build_discovery_payload(
         CoverMapper().map(eq, _snapshot(eq)), _snapshot(eq))
     assert payload["device_class"] == "shutter"
-    for key in ("payload_stop", "state_opening", "state_closing", "state_stopped"):
+    assert payload["payload_stop"] is None  # B-05 : pas de FLAP_STOP, pas de bouton Stop
+    for key in ("state_opening", "state_closing", "state_stopped"):
         assert key not in payload
 
 

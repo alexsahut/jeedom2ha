@@ -18,6 +18,7 @@ import pytest
 
 from discovery.publisher import DiscoveryPublisher
 from mapping.registry import MapperRegistry
+from models.ha_side import capabilities_from_payload
 from models.mapping import PublicationDecision
 from models.topology import JeedomCmd, JeedomEqLogic, JeedomObject, TopologySnapshot
 from sync.command import CommandSynchronizer
@@ -154,3 +155,20 @@ def test_portails_et_garages_gardent_leurs_boutons(types, device_class):
     assert payload["device_class"] == device_class
     assert _annonces(payload) == {
         "payload_open": "OPEN", "payload_close": "CLOSE", "payload_stop": None}
+
+
+# --- écran (models/ha_side.py) : jamais un bouton que Home Assistant n'a plus --------
+
+@pytest.mark.parametrize("types,ouvrir,fermer,stop", _COMBINAISONS, ids=_TYPES)
+def test_l_ecran_ne_dit_que_les_boutons_annonces(types, ouvrir, fermer, stop):
+    _mapping, payload = _map(types)
+    capacites = capabilities_from_payload("cover", payload)
+    # « Ouvrir / fermer » est une seule capacité : elle demande les deux boutons.
+    assert ("open_close" in capacites) == (ouvrir is not None and fermer is not None)
+    assert ("stop" in capacites) == (stop is not None)
+    assert ("position" in capacites) == ("FLAP_SLIDER" in types.split())
+
+
+def test_l_ecran_garde_ouvrir_fermer_d_un_portail():
+    _mapping, payload = _map("GB_TOGGLE BARRIER_STATE")
+    assert "open_close" in capabilities_from_payload("cover", payload)
