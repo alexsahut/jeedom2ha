@@ -23,7 +23,7 @@ from transport.mqtt_client import BRIDGE_STATUS_TOPIC, MqttBridge
 SECRET = "test-secret-b03"
 HEADERS = {"X-Local-Secret": SECRET}
 
-LIGHT, COVER, LOCK, GARAGE, SWITCH, SENSOR, CLIMATE, NO_STATE = range(8101, 8109)
+LIGHT, COVER, LOCK, GARAGE, SWITCH, SENSOR, CLIMATE, NO_STATE, MULTI = range(8101, 8110)
 STATE_PASS_DELAY_S = 0.05  # espacement maximal entre deux équipements de la passe d'états
 
 _REAL_SLEEP = asyncio.sleep
@@ -61,6 +61,14 @@ EQUIPMENTS = {
         _raw(CLIMATE, 3, "THERMOSTAT_SETPOINT", "info", "numeric", "19"),
         _raw(CLIMATE, 4, "THERMOSTAT_TEMPERATURE", "info", "numeric", "18")]),
     NO_STATE: _eq(NO_STATE, [_raw(NO_STATE, 1, "ENERGY_ON"), _raw(NO_STATE, 2, "ENERGY_OFF")]),
+    # Deux interrupteurs (Story 11.3) : une principale (n° 3) et une secondaire (n° 6).
+    MULTI: _eq(MULTI, [
+        {**_raw(MULTI, 3, "SWITCH_STATE", "info", "binary", "0"), "name": "Pompe"},
+        {**_raw(MULTI, 1, "SWITCH_ON"), "name": "Pompe On"},
+        {**_raw(MULTI, 2, "SWITCH_OFF"), "name": "Pompe Off"},
+        {**_raw(MULTI, 6, "SWITCH_STATE", "info", "binary", "0"), "name": "Vanne"},
+        {**_raw(MULTI, 4, "SWITCH_ON"), "name": "Vanne On"},
+        {**_raw(MULTI, 5, "SWITCH_OFF"), "name": "Vanne Off"}]),
 }
 
 # Changement pendant la coupure : équipement -> (nouvelle valeur Jeedom de la commande n° 3).
@@ -118,13 +126,13 @@ def _discoveries(bus):
 def park(tmp_path, aiohttp_client):
     """Démon synchronisé sur les équipements demandés, journal vidé, rappels MQTT capturés."""
 
-    async def _build(*eq_ids):
+    async def _build(*eq_ids, scenarios=()):
         app = create_app(local_secret=SECRET)
         app["data_dir"] = str(tmp_path)
         bus = app["mqtt_bridge"] = _Bus()
         state_sync = app["state_synchronizer"] = StateSynchronizer(app=app, mqtt_bridge=bus)
         payload = {"timestamp": "2026-12-24T00:00:00Z", "objects": [{"id": 1, "name": "Zone"}],
-                   "eq_logics": [EQUIPMENTS[i] for i in eq_ids], "scenarios": [], "scenarios_complete": True,
+                   "eq_logics": [EQUIPMENTS[i] for i in eq_ids], "scenarios": list(scenarios), "scenarios_complete": True,
                    "sync_config": {"confidence_policy": "sure_probable"}}
         with patch("transport.http_server.asyncio.sleep", new=AsyncMock()):
             cli = await aiohttp_client(app)
@@ -177,6 +185,31 @@ async def test_a_change_missed_during_the_outage_is_sent_once_per_topic_and_reta
     await _run(p)
     for topic, payload in expected.items():
         assert [e for e in p.bus.sent if e[0] == topic] == [(topic, payload, 1, True)]
+
+
+@pytest.mark.parametrize("scenarios", [(), ({"id": 8190, "name": "Essai", "is_active": True},)],
+                         ids=["sans_scenario", "avec_bouton_de_scenario"])
+async def test_a_park_of_secondaries_under_a_refused_primary_gets_its_missed_states(park, scenarios):
+    """Revue Codex — principale refusée, secondaire publiée (Story 19.2) : aucune principale à republier."""
+    p = await park(MULTI, scenarios=scenarios)
+    primary = p.app["publications"][MULTI]
+    (secondary,) = primary.mapping_result.additional_mappings
+    assert secondary.publication_decision_ref.discovery_published is True
+    primary.should_publish = primary.discovery_published = False
+    topic = secondary.publication_decision_ref.state_topic
+    p.bus.is_connected = False
+    assert await p.sync.handle_state_message(MULTI, MULTI * 10 + 6, "1") is False
+    p.bus.is_connected = True
+    # Une dépublication en attente, pour vérifier l'ordre quand des boutons de scénario sont republiés.
+    p.app["pending_discovery_unpublish"][8199] = "switch"
+    await _run(p)
+    assert [e for e in p.bus.sent if e[0] in p.topics] == [(topic, "ON", 1, True)]  # une passe, sans la principale
+    if scenarios:
+        order = [e[0] for e in p.bus.sent]
+        removed = [i for i, e in enumerate(p.bus.sent) if "jeedom2ha_8199" in e[0] and e[1] == ""]
+        button = [i for i, t in enumerate(order) if t.startswith("homeassistant/button/") and "8190" in t]
+        assert removed and button
+        assert max(removed) < order.index(topic) < min(button)
 
 
 async def test_unchanged_states_are_sent_too_for_a_broker_without_persistence(park):
@@ -320,4 +353,12 @@ async def test_ha_birth_does_not_resend_the_states(park):
     p = await park(LIGHT, SWITCH)
     await _run(p, p.birth)
     assert _discoveries(p.bus)
+    assert _states(p.bus, p.topics) == []
+
+
+async def test_ha_birth_does_not_resend_the_states_of_a_park_of_secondaries(park):
+    p = await park(MULTI)
+    primary = p.app["publications"][MULTI]
+    primary.should_publish = primary.discovery_published = False
+    await _run(p, p.birth)
     assert _states(p.bus, p.topics) == []
