@@ -51,6 +51,10 @@ class MqttBridge:
         self._broker_port = 0
         self._command_handler: Optional[Callable[[str, str], Any]] = None
         self._pending_command_tasks: Dict[str, asyncio.Task[Any]] = {}
+        # B-02 — ordres distribués mais pas commencés ; stop() les abandonne.
+        self._queued_commands = set()
+        # B-02 — change à chaque stop() : un ordre reçu avant l'arrêt n'est plus distribué après.
+        self._command_session = 0
         # Story 5.1 — Callbacks for republication (injected via start())
         # Called via call_soon_threadsafe → run in asyncio thread → can use asyncio.create_task()
         self._on_reconnect_cb: Optional[Callable[[], Any]] = None
@@ -143,7 +147,22 @@ class MqttBridge:
         self._client.loop_stop()
         self._client = None
         self._state = "disconnected"
+        self._abandon_queued_commands()
+
+    def _abandon_queued_commands(self) -> None:
+        """B-02 — drop the commands not started yet; the running one completes normally.
+
+        The waiting tasks are not cancelled: cancelling a task that awaits the previous one would
+        cancel that one too, down to the running command. Each finds its command dropped at its turn.
+        """
+        self._command_session += 1
+        abandoned = len(self._queued_commands)
+        for command_coro in self._queued_commands:
+            command_coro.close()  # never started: closing avoids a "never awaited" warning
+        self._queued_commands.clear()
         self._pending_command_tasks.clear()
+        if abandoned:
+            _LOGGER.warning("[MQTT] Bridge stopped: %d queued command(s) abandoned", abandoned)
 
     # ------------------------------------------------------------------
     # paho callbacks — executed in the paho network thread
@@ -214,7 +233,7 @@ class MqttBridge:
             return
 
         if self._loop is not None:
-            self._loop.call_soon_threadsafe(self._dispatch_command_message, topic, payload)
+            self._loop.call_soon_threadsafe(self._dispatch_command_message, topic, payload, self._command_session)
 
     def _subscribe_command_topics(self, client) -> None:
         """Subscribe to HA command topics and homeassistant/status."""
@@ -238,14 +257,18 @@ class MqttBridge:
                     result,
                 )
 
-    def _dispatch_command_message(self, topic: str, payload: str) -> None:
+    def _dispatch_command_message(self, topic: str, payload: str, session: int) -> None:
         """Dispatch command messages on the asyncio loop thread."""
+        if session != self._command_session:
+            _LOGGER.warning("[MQTT] Bridge stopped: 1 command received before the stop abandoned")
+            return
         if self._command_handler is None:
             return
 
         try:
             maybe_coro = self._command_handler(topic, payload)
             if asyncio.iscoroutine(maybe_coro):
+                self._queued_commands.add(maybe_coro)
                 dispatch_key = self._command_dispatch_key(topic)
                 previous_task = self._pending_command_tasks.get(dispatch_key)
                 task = asyncio.create_task(
@@ -275,6 +298,9 @@ class MqttBridge:
                     await previous_task
                 except Exception:
                     pass
+            if command_coro not in self._queued_commands:
+                return  # B-02 — abandoned by stop() while waiting
+            self._queued_commands.discard(command_coro)
             await command_coro
         except Exception:
             _LOGGER.exception("[MQTT] Command handler raised an exception")
