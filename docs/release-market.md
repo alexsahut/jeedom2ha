@@ -94,12 +94,12 @@ Aucun fichier `.gitattributes` n'existe dans `jeedom2ha`. Il n'y a donc
 
 **PROUVÉ (preuve empirique terrain, pas seulement documentaire)** : deux
 plugins tiers réellement installés depuis le Market sur la box de référence
-(`asahut@192.168.1.21`, lecture seule) ont été comparés à leur dépôt GitHub
+(`dev@192.0.2.21`, lecture seule) ont été comparés à leur dépôt GitHub
 public, sur la branche effectivement servie (déduite du champ `changelog`/
 `documentation` de leur `info.json`) :
 
 ```
-$ ssh asahut@192.168.1.21 'ls -a /var/www/html/plugins/tahoma/'
+$ ssh dev@192.0.2.21 'ls -a /var/www/html/plugins/tahoma/'
 . .. 3rdparty compress.sh core desktop plugin_info README.md
 
 $ curl -s https://api.github.com/repos/redbug26/jeedom-tahoma/contents/?ref=master | jq -r '.[].name'
@@ -110,7 +110,7 @@ $ curl -s https://api.github.com/repos/redbug26/jeedom-tahoma/contents/.gitattri
 ```
 
 ```
-$ ssh asahut@192.168.1.21 'ls -a /var/www/html/plugins/worxLandroidS/'
+$ ssh dev@192.0.2.21 'ls -a /var/www/html/plugins/worxLandroidS/'
 . .. composer.json composer.lock core desktop docs LICENSE plugin_info README.md resources vendor
 
 $ curl -s https://api.github.com/repos/mips2648/jeedom-worxLandroidS/contents/?ref=beta | jq -r '.[].name'
@@ -289,7 +289,7 @@ du canal beta verraient le texte de template Jeedom générique.
 ### 1.6 Comportement d'une box market/stable lors d'une mise à jour — PROUVÉ (quasi-totalité, relecture directe du cœur Jeedom)
 
 Cette section a été revérifiée par **lecture directe, en lecture seule via
-SSH (`asahut@192.168.1.21`), du code source PHP du cœur Jeedom réellement
+SSH (`dev@192.0.2.21`), du code source PHP du cœur Jeedom réellement
 installé sur la box de référence** — pas par déduction ni par de la
 documentation tierce. Fichiers lus : `core/class/update.class.php`,
 `core/php/utils.inc.php`, `core/class/plugin.class.php`. Aucune commande
@@ -935,7 +935,7 @@ Cible SSH configurable par variable d'environnement (même mécanisme que
 `scripts/deploy-to-box.sh`) : `JEEDOM_BOX_HOST` (obligatoire),
 `JEEDOM_BOX_USER` (défaut `asahut`), `JEEDOM_BOX_PORT` (défaut `22`),
 `JEEDOM_BOX_PATH` (défaut `/var/www/html/plugins/jeedom2ha`) — jamais
-`asahut@192.168.1.21` en dur dans le script versionné. Testé sans aucun vrai
+`dev@192.0.2.21` en dur dans le script versionné. Testé sans aucun vrai
 appel SSH (lecture de la box simulée par fixture) dans
 `tests/unit/test_verify_release_candidate.py`.
 
@@ -994,13 +994,13 @@ relecture antérieure) :
 ### Sortie réelle obtenue — cas conforme (réexécuté le 2026-09-27, candidat = `origin/main`)
 
 ```
-$ export JEEDOM_BOX_HOST=192.168.1.21 JEEDOM_BOX_USER=asahut
+$ export JEEDOM_BOX_HOST=192.0.2.21 JEEDOM_BOX_USER=asahut
 $ git fetch origin --quiet
 $ bash scripts/verify-release-candidate.sh origin/main
 SHA candidat : dd304f17fc3d1b9069ba9c14770a9b07a67d6d0e
 pluginVersion du candidat : 0.3.0
 [INFO] le tag v0.3.0 n'existe pas encore (attendu avant la 1ère publication de cette version)
---- Lecture VERSION sur la box (asahut@192.168.1.21, lecture seule) ---
+--- Lecture VERSION sur la box (dev@192.0.2.21, lecture seule) ---
 --- VERSION lu sur la box ---
 version=0.3.0
 sha=dd304f17fc3d1b9069ba9c14770a9b07a67d6d0e
@@ -1021,7 +1021,7 @@ $ bash scripts/verify-release-candidate.sh v1.1.0
 SHA candidat : 166cb7beda25777021dce6ca97081c721b5dbdc0
 pluginVersion du candidat : 0.1
 [INFO] le tag v0.1 n'existe pas encore (attendu avant la 1ère publication de cette version)
---- Lecture VERSION sur la box (asahut@192.168.1.21, lecture seule) ---
+--- Lecture VERSION sur la box (dev@192.0.2.21, lecture seule) ---
 --- VERSION lu sur la box ---
 version=0.3.0
 sha=dd304f17fc3d1b9069ba9c14770a9b07a67d6d0e
@@ -1049,7 +1049,7 @@ $ PATH="<bin-mocke-avec-ssh-stub>:${PATH}" JEEDOM_BOX_HOST=mock-box bash scripts
 SHA candidat : 7f9d2a91a2ee9e7390c143999d9b614b772cbb34
 pluginVersion du candidat : 0.3.0
 [INFO] le tag v0.3.0 n'existe pas encore (attendu avant la 1ère publication de cette version)
---- Lecture VERSION sur la box (asahut@mock-box, lecture seule) ---
+--- Lecture VERSION sur la box (dev@mock-box, lecture seule) ---
 --- VERSION lu sur la box ---
 version=0.3.0
 sha=7f9d2a91a2ee9e7390c143999d9b614b772cbb34

@@ -7,7 +7,7 @@
 
 import { execFile } from 'node:child_process';
 
-const SSH_TARGET = process.env.JEEDOM2HA_GATE_SSH || 'asahut@192.168.1.21';
+const SSH_TARGET = process.env.JEEDOM2HA_GATE_SSH || 'dev@192.0.2.21';
 const OVERRIDES = '/var/www/html/plugins/jeedom2ha/data/ha_overrides.json';
 const DAEMON_LOG = '/var/www/html/log/jeedom2ha_daemon';
 const PLUGIN_LOG = '/var/www/html/log/jeedom2ha';

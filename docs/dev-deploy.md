@@ -134,7 +134,7 @@ Pour republier après vérification :
 | `JEEDOM_BOX_USER` | `asahut` | Utilisateur SSH (non-root avec sudo NOPASSWD) |
 | `JEEDOM_BOX_PORT` | `22` | Port SSH |
 | `JEEDOM_BOX_PATH` | `/var/www/html/plugins/jeedom2ha` | Doit finir par `/plugins/jeedom2ha` |
-| `JEEDOM_STAGING_DIR` | `/home/asahut/jeedom2ha-staging` | Répertoire de staging writable par `JEEDOM_BOX_USER` |
+| `JEEDOM_STAGING_DIR` | `/home/dev/jeedom2ha-staging` | Répertoire de staging writable par `JEEDOM_BOX_USER` |
 | `JEEDOM_ROOT` | `/var/www/html` | Chemin Jeedom sur la box (override si install non standard) |
 
 ---

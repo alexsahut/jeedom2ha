@@ -498,7 +498,7 @@ fichier par thème, plusieurs cas internes).
 
 ## 7. Risques et effet terrain
 
-**Rappel : cette section décrit une procédure, rien n'a été exécuté sur la box réelle (192.168.1.21)
+**Rappel : cette section décrit une procédure, rien n'a été exécuté sur la box réelle (192.0.2.21)
 ce tour** — aucune commande de déploiement, aucun appel `/action/execute`, conformément au cadre de
 cette tâche (note de conception uniquement).
 

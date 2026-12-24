@@ -40,7 +40,7 @@ so that je résous un cas que le moteur automatique ne peut pas inférer correct
 <!-- Story terrain : daemon / MQTT / discovery HA / pipeline / publish → Task 0 Pre-flight terrain injectée. -->
 
 - [x] Task 0 — Pre-flight terrain (DEV/TEST ONLY — pas la release Market)
-  - [x] Dry-run : vérifier sans transférer : `./scripts/deploy-to-box.sh --dry-run` — **OK 2026-07-07 (SSH OK | sudo OK, box 192.168.1.21 joignable)**
+  - [x] Dry-run : vérifier sans transférer : `./scripts/deploy-to-box.sh --dry-run` — **OK 2026-07-07 (SSH OK | sudo OK, box 192.0.2.21 joignable)**
   - [ ] Sélectionner le mode selon l'objectif de la story : cycle complet republication `--cleanup-discovery --restart-daemon` — **différé : validation terrain à confirmer avec Alexandre avant cycle disruptif sur box live**
   - [x] Vérifier que le script se termine avec `Deploy complete.` ou `Stop+cleanup terminé.` — dry-run terminé `Simulation complete`
 
@@ -161,7 +161,7 @@ claude-opus-4-8 (clawcode, dev-story workflow BMAD)
   - **Déviation D8 justifiée** : `resolve_expected_ha` placée dans `mapping/registry.py` (et non `overrides.py` comme le suggérait littéralement la story), car elle dépend du moteur `MapperRegistry` ; `overrides.py` reste strictement mapper-free (seul `apply_type_override` y est ajouté, sans import de mapper).
   - **Garde-fou AST 16.0 inchangé** : `test_overrides_module_n_importe_jamais_transport_sync_ou_mqtt` (L.311) asserte la disjonction des **imports** de `overrides.py`, pas l'absence de `apply_*`/`resolve_*`. La prémisse du sous-item Task 6 était inexacte → aucun test à adapter, l'invariant reste vert.
   - **D11 par construction** : `apply_type_override` ne patche que `ha_entity_type` et conserve `capabilities` détectées → `validate_projection` juge le type surchargé et échoue sur override incompatible (aucun bypass), vérifié par tests.
-  - **Terrain** : Task 0 dry-run OK (box 192.168.1.21 joignable, SSH/sudo OK). Cycle disruptif `--cleanup-discovery --restart-daemon` **différé** — validation terrain à confirmer avec Alexandre avant tout cycle sur box live. Impl. purement pipeline in-process, couverte par le golden-file → non-régression déjà prouvée hors terrain.
+  - **Terrain** : Task 0 dry-run OK (box 192.0.2.21 joignable, SSH/sudo OK). Cycle disruptif `--cleanup-discovery --restart-daemon` **différé** — validation terrain à confirmer avec Alexandre avant tout cycle sur box live. Impl. purement pipeline in-process, couverte par le golden-file → non-régression déjà prouvée hors terrain.
   - **AC1 — statut d'exposition** : `resolve_expected_ha()` est implémentée et testée (4 tests dédiés) mais **n'est appelée par aucune route HTTP** à ce stade — c'est un choix de scope assumé (l'endpoint/UI de lecture est différé au sélecteur d'override, Story 16.6/16b, cf. Project Structure Notes "Ne pas ajouter de nouvel endpoint REST public"). AC1 est donc satisfaite au niveau logique/backend, pas encore "exposée" à un appelant réel.
 - **code-review** — 2026-07-07 — statut résultant : `done`. 0 High, 3 Medium, 1 Low. Tous corrigés (choix 1 : fix immédiat) :
   - **[Medium] Docstring `overrides.py` obsolète** : corrigée — reflète maintenant que `apply_type_override` (lecture) EST appelée par le pipeline de sync depuis cette story, seules les écritures restent réservées à un futur handler HTTP.

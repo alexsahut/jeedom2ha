@@ -28,10 +28,10 @@ import { createState } from './lib/simulate.mjs';
 import { setRoomExclusionBase } from './lib/simulate.mjs';
 import { classifyRequest } from './lib/policy.mjs';
 
-const ORIGIN = 'https://domobox.famille-sahut.fr';
+const ORIGIN = 'https://domobox.example.org';
 const PLUGIN = '/index.php?v=d&m=jeedom2ha&p=jeedom2ha';
 const CREDENTIALS = process.env.JEEDOM2HA_GATE_CREDENTIALS
-  || '/home/asahut/.config/jeedom2ha-gate/jeedom.env';
+  || '/home/dev/.config/jeedom2ha-gate/jeedom.env';
 
 /** Lance le self-test isolé avant tout contact avec la box. */
 function runChild(file) {

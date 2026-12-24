@@ -2,7 +2,7 @@
 # project: jeedom2ha
 # project_key: NOKEY
 # tracking_system: file-system
-# story_location: /Users/alexandre/Dev/jeedom/plugins/jeedom2ha/_bmad-output/implementation-artifacts
+# story_location: /Users/dev/Dev/jeedom/plugins/jeedom2ha/_bmad-output/implementation-artifacts
 
 # STATUS DEFINITIONS:
 # ==================
@@ -38,7 +38,7 @@ last_updated: 2026-03-22  # story 5.3 review (TC-4 waiver documenté)
 project: jeedom2ha
 project_key: NOKEY
 tracking_system: file-system
-story_location: /Users/alexandre/Dev/jeedom/plugins/jeedom2ha/_bmad-output/implementation-artifacts
+story_location: /Users/dev/Dev/jeedom/plugins/jeedom2ha/_bmad-output/implementation-artifacts
 
 development_status:
   epic-1: done

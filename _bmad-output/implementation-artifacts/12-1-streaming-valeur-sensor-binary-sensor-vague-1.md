@@ -19,13 +19,13 @@ afin de pouvoir construire un dashboard énergie/maison exploitable, alimenté e
 7. **Pas de source de vérité concurrente (NFR6/NFR13).** Toute valeur publiée provient d'une commande info Jeedom ; le daemon ne calcule ni ne mémorise d'état métier autoritatif. Event-driven uniquement.
 8. **Activation de `state_synchronizer` cohérente avec `CommandSynchronizer`.** Le `CommandSynchronizer` consulte `app["state_synchronizer"]` (`is_active`) pour décider confirmation réelle vs optimiste : une fois le `StateSynchronizer` réel en place, `_is_state_sync_active()` reflète l'état réel (et non plus un fake de test).
 9. **Non-régression.** La discovery existante, le chemin HA → Jeedom (`CommandSynchronizer`), les compteurs de sync et le diagnostic restent inchangés sur les cas hors vague 1. Suite pytest complète verte.
-10. **Gate terrain.** Sur box réelle DEV/TEST `192.168.1.21`, après deploy/restart/sync, les capteurs eq553 (« tension réseau ») affichent une valeur réelle dans HA (ou sur le broker via `mosquitto_sub`), et ne sont plus en `unknown` pour les commandes info alimentées.
+10. **Gate terrain.** Sur box réelle DEV/TEST `192.0.2.21`, après deploy/restart/sync, les capteurs eq553 (« tension réseau ») affichent une valeur réelle dans HA (ou sur le broker via `mosquitto_sub`), et ne sont plus en `unknown` pour les commandes info alimentées.
 
 ## Tasks / Subtasks
 
 - [x] Task 0 — Pre-flight terrain (DEV/TEST ONLY — pas la release Market)
   - [x] Dry-run OK (`./scripts/deploy-to-box.sh --dry-run`) : rsync simulé, `state.py` + `http_server.py` inclus, aucun transfert.
-  - [x] Cycle complet `--cleanup-discovery --restart-daemon` → `Deploy complete.` (2026-06-18, box domobox 192.168.1.21).
+  - [x] Cycle complet `--cleanup-discovery --restart-daemon` → `Deploy complete.` (2026-06-18, box domobox 192.0.2.21).
 
 - [x] Task 1 — Décision d'architecture du canal Jeedom → daemon (AC: 1, 3, 7) — **TRANCHÉE** (voir §Décision Task 1 ci-dessous)
   - [x] Mécanisme retenu : **Option A raffinée** — listener Jeedom `#listener#` event-driven, MAIS transport via le canal HTTP éprouvé `callDaemon()` → nouvelle route daemon `POST /action/state_update`, et NON via le socket `jeedomdaemon`/`on_message` (qui est un stub non câblé côté plugin : aucun `sendToDaemon` dans `core/`).
@@ -59,7 +59,7 @@ afin de pouvoir construire un dashboard énergie/maison exploitable, alimenté e
   - [x] `list_state_targets()` testé (mono/multi/binary inclus, light exclu, non-publié exclu).
   - [x] Suite pytest complète : **860 passed** (était 831 ; +29).
 
-- [x] Task 6 — Gate terrain (AC: 10) — **PASSÉ le 2026-06-18 (box domobox 192.168.1.21)**
+- [x] Task 6 — Gate terrain (AC: 10) — **PASSÉ le 2026-06-18 (box domobox 192.0.2.21)**
   - [x] `--cleanup-discovery --restart-daemon` → `Deploy complete.` ; daemon up, MQTT `connected`.
   - [x] `/system/state_listeners` renvoie 88 cibles vague-1 (dont eq553 multi-sensor par-cmd) ; **88 listeners PHP `stateListener` enregistrés** en base.
   - [x] Streaming live prouvé end-to-end : daemon log `POST /action/state_update` 200 (100 %) → `[SYNC-STATE] eq_id=553 cmd_id=5141 state_published jeedom2ha/553/5141/state` ; **37 `state_published`** post-deploy.

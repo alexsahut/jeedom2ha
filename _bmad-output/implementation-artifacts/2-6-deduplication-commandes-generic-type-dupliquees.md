@@ -10,7 +10,7 @@ so that mes équipements correctement typés ne soient pas faussement classés c
 
 ## Contexte de découverte
 
-Ce bug a été identifié lors de la validation terrain de la Story 4.2bis (diagnostic explicabilité) sur une box Jeedom réelle (192.168.1.21).
+Ce bug a été identifié lors de la validation terrain de la Story 4.2bis (diagnostic explicabilité) sur une box Jeedom réelle (192.0.2.21).
 
 Le diagnostic 4.2bis expose correctement la décision du moteur de mapping — le problème est en amont, dans la logique de mapping elle-même. La Story 4.2bis n'est pas concernée par ce fix.
 

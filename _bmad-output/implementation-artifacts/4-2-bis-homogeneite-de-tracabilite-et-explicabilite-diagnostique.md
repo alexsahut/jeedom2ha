@@ -141,7 +141,7 @@ Story 4.2 a livré l'accordéon de diagnostic avec cause et remédiation. Cepend
 - `_bmad-output/implementation-artifacts/4-2-bis-homogeneite-de-tracabilite-et-explicabilite-diagnostique.md` — story mise à jour
 - `_bmad-output/implementation-artifacts/sprint-status.yaml` — statut → review
 
-### Field Validation (Box Jeedom réelle — 192.168.1.21)
+### Field Validation (Box Jeedom réelle — 192.0.2.21)
 
 Déployé via rsync, daemon redémarré (219 eligible, 68 ineligible, 57 published).
 

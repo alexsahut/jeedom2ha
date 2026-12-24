@@ -22,7 +22,7 @@ no_change_documented:
 references:
   - _bmad-output/implementation-artifacts/11-1-msunpv-routeursolaire-sensors-lecture-seule.md
   - _bmad-output/planning-artifacts/backlog-icebox.md §3.1
-  - session transcript 2026-06-17 (gate terrain box réelle 192.168.1.21)
+  - session transcript 2026-06-17 (gate terrain box réelle 192.0.2.21)
 ---
 
 # Sprint Change Proposal 2026-06-17 — Gate terrain Story 11.1 : Fix A éligibilité + élévation dette cycle de vie multi-sensor (Story 11.1.bis)
@@ -32,7 +32,7 @@ references:
 ### Trigger
 
 Le 2026-06-17, le gate terrain de la Story 11.1 (déclaré « waived — matériel MSunPV indisponible »
-dans le record dev-story) a été **réellement exécuté** sur la box Jeedom DEV/TEST `192.168.1.21`.
+dans le record dev-story) a été **réellement exécuté** sur la box Jeedom DEV/TEST `192.0.2.21`.
 Le matériel MSunPV/RouteurSolaire eq553 est en fait **live et accessible** (SSH + API daemon + script
 `deploy-to-box.sh`). Le waiver était donc factuellement faux.
 
@@ -129,7 +129,7 @@ OLD:
   11-1-msunpv-routeursolaire-sensors-lecture-seule: review  # dev-story 2026-06-17 — multi-sensor eq553 (8 sensors), pytest 823 vert, gate terrain waived
 
 NEW:
-  11-1-msunpv-routeursolaire-sensors-lecture-seule: review  # dev-story 2026-06-17 — multi-sensor eq553 ; gate terrain PASS box 192.168.1.21 (65 sensors publiés) ; Fix A éligibilité sans generic_type ; pytest 825 vert
+  11-1-msunpv-routeursolaire-sensors-lecture-seule: review  # dev-story 2026-06-17 — multi-sensor eq553 ; gate terrain PASS box 192.0.2.21 (65 sensors publiés) ; Fix A éligibilité sans generic_type ; pytest 825 vert
   11-1-bis-multi-sensor-lifecycle-depublication-secondaires: backlog  # correct-course 2026-06-17 — dépublication exhaustive des sensors secondaires (anti-ghosts HA), Follow-up MEDIUM élevé depuis 11.1
 ```
 

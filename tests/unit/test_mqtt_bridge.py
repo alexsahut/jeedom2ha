@@ -137,8 +137,8 @@ class TestMqttBridgeStart:
         bridge = MqttBridge()
         mock_paho = _make_mock_paho_client()
         with patch("resources.daemon.transport.mqtt_client.mqtt.Client", return_value=mock_paho):
-            await bridge.start({"host": "192.168.1.10", "port": 1883})
-        assert bridge.broker_info == "192.168.1.10:1883"
+            await bridge.start({"host": "192.0.2.10", "port": 1883})
+        assert bridge.broker_info == "192.0.2.10:1883"
 
     async def test_start_registers_callbacks_on_paho_client(self):
         bridge = MqttBridge()
@@ -513,7 +513,7 @@ class TestSystemStatusWithMqtt:
             with patch.object(MqttBridge, "state", new_callable=PropertyMock) as mock_state:
                 mock_state.return_value = "connected"
                 with patch.object(MqttBridge, "broker_info", new_callable=PropertyMock) as mock_info:
-                    mock_info.return_value = "192.168.1.10:1883"
+                    mock_info.return_value = "192.0.2.10:1883"
                     resp = await http_client.get(
                         "/system/status",
                         headers={"X-Local-Secret": LOCAL_SECRET},
@@ -522,7 +522,7 @@ class TestSystemStatusWithMqtt:
                     mqtt_section = data["payload"]["mqtt"]
                     assert mqtt_section["connected"] is True
                     assert mqtt_section["state"] == "connected"
-                    assert mqtt_section["broker"] == "192.168.1.10:1883"
+                    assert mqtt_section["broker"] == "192.0.2.10:1883"
 
     async def test_status_with_reconnecting_bridge(self, http_app, http_client):
         bridge = http_app["mqtt_bridge"]

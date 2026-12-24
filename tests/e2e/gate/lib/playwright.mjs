@@ -4,7 +4,7 @@
 import { createRequire } from 'node:module';
 import path from 'node:path';
 
-const GATE_TOOLS_DIR = process.env.JEEDOM2HA_GATE_TOOLS || '/home/asahut/.openclaw/tools/jeedom2ha-gate';
+const GATE_TOOLS_DIR = process.env.JEEDOM2HA_GATE_TOOLS || '/home/dev/.openclaw/tools/jeedom2ha-gate';
 
 export function loadPlaywright() {
   const toolsPackageJson = path.join(GATE_TOOLS_DIR, 'package.json');
