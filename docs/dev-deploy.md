@@ -15,7 +15,7 @@ Les primitives et les patterns de commandes sont calés sur le contrat terrain d
 | Box Jeedom | Plugin installé depuis le Market au moins une fois |
 | Box Jeedom | `mosquitto-clients` pour `--cleanup-discovery` (`apt-get install mosquitto-clients`) |
 | Box Jeedom | MQTT Manager (`mqtt2`) installé — source des credentials MQTT |
-| SSH | Accès avec un user non-root (ex: `asahut`) + clé SSH sans mot de passe |
+| SSH | Accès avec un user non-root (ex: `dev`) + clé SSH sans mot de passe |
 | Sudo | `sudo NOPASSWD` configuré pour `JEEDOM_BOX_USER` sur la box |
 
 ### Cas selon le user SSH
@@ -23,7 +23,7 @@ Les primitives et les patterns de commandes sont calés sur le contrat terrain d
 | Cas | Comportement |
 |---|---|
 | User `root` direct | Changer `JEEDOM_BOX_USER=root` et `JEEDOM_STAGING_DIR` inutile — mais rare sur Jeedom standard |
-| User non-root + sudo NOPASSWD | Cas nominal (ex: `asahut`). Rsync → staging, puis sudo promotion |
+| User non-root + sudo NOPASSWD | Cas nominal (ex: `dev`). Rsync → staging, puis sudo promotion |
 | User non-root sans sudo | **Déploiement impossible** vers `/var/www/html/plugins/`. Le script sort avec un message explicite |
 
 Le script vérifie `sudo -n true` au démarrage et échoue proprement si sudo n'est pas disponible.
@@ -31,7 +31,7 @@ Le script vérifie `sudo -n true` au démarrage et échoue proprement si sudo n'
 ### Configuration sudo sur la box (une seule fois)
 ```bash
 # Sur la box, en root :
-echo "asahut ALL=(ALL) NOPASSWD: ALL" >> /etc/sudoers.d/jeedom-dev
+echo "dev ALL=(ALL) NOPASSWD: ALL" >> /etc/sudoers.d/jeedom-dev
 chmod 440 /etc/sudoers.d/jeedom-dev
 ```
 
@@ -131,7 +131,7 @@ Pour republier après vérification :
 | Variable | Défaut | Description |
 |---|---|---|
 | `JEEDOM_BOX_HOST` | *(requis)* | IP ou hostname de la box |
-| `JEEDOM_BOX_USER` | `asahut` | Utilisateur SSH (non-root avec sudo NOPASSWD) |
+| `JEEDOM_BOX_USER` | `dev` | Utilisateur SSH (non-root avec sudo NOPASSWD) |
 | `JEEDOM_BOX_PORT` | `22` | Port SSH |
 | `JEEDOM_BOX_PATH` | `/var/www/html/plugins/jeedom2ha` | Doit finir par `/plugins/jeedom2ha` |
 | `JEEDOM_STAGING_DIR` | `/home/dev/jeedom2ha-staging` | Répertoire de staging writable par `JEEDOM_BOX_USER` |

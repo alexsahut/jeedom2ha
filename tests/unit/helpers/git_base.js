@@ -40,20 +40,26 @@ const ALLOWED_REMOVED = new Set(['-   * @returns {{kind: string, code: string}|n
 const NEUTRAL = [
   [['192.', '168.', '1.'], '192.0.2.'], [['Art', 'hur'], 'Nord'], [['Mar', 'gaux'], 'Sud'], [['Mel', 'anie'], 'Ouest'],
   [['M\u00e9l', 'anie'], 'Ouest'], [['M\\u00e9l', 'anie'], 'Ouest'], [['Parc', 'ieux'], 'Commune'],
-  [['famille-', 'sahut', '.fr'], 'example.org'], [['/Users/', 'alexandre'], '/Users/dev'], [['/home/', 'asahut'], '/home/dev'],
-  [['asa', 'hut', '@'], 'dev@'],
+  [['famille-', 'sahut', '.fr'], 'example.org'], [['/Users/', 'alexandre'], '/Users/dev'], [['asa', 'hut'], 'dev'],
 ].map(([parts, to]) => [parts.join(''), to]);
+/* Seule autre réécriture admise (accord de ClaudeBox du 25/12/2026) : l'origine du gate passe dans l'environnement. Une ligne
+ * exacte, dans ces deux fichiers seulement, remplacée par une ligne exacte. */
+const ORIGIN_FILES = new Set(['tests/e2e/gate/run-gate.mjs', 'tests/e2e/gate/page-load-request-inventory.mjs']);
+const ORIGIN_BEFORE = "const ORIGIN = 'https://domobox.example.org';"; // version neutralisée de la ligne retirée
+const ORIGIN_AFTER = "const ORIGIN = process.env.JEEDOM2HA_GATE_ORIGIN || 'https://domobox.example.org';";
 const neutralize = (text) => NEUTRAL.reduce((t, [from, to]) => t.split(from).join(to), text);
 
 /** Diff sans les lignes retirées dont la version neutralisée est ajoutée dans le même fichier (une ligne ajoutée n'en admet qu'une). */
 function withoutNeutralized(diff) {
   return diff.split(/^(?=diff --git )/m).map((part) => {
     const lines = part.split('\n');
+    const file = (/^\+\+\+ b\/(.+)$/m.exec(part) || [])[1];
     const added = lines.filter((l) => l.startsWith('+') && !l.startsWith('+++')).map((l) => l.slice(1));
     return lines.filter((l) => {
       if (!l.startsWith('-') || l.startsWith('---')) return true;
       const neutral = neutralize(l.slice(1));
-      const at = neutral === l.slice(1) ? -1 : added.indexOf(neutral);
+      const expected = ORIGIN_FILES.has(file) && neutral === ORIGIN_BEFORE ? ORIGIN_AFTER : neutral;
+      const at = neutral === l.slice(1) ? -1 : added.indexOf(expected);
       if (at === -1) return true;
       added.splice(at, 1);
       return false;

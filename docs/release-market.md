@@ -933,7 +933,7 @@ bibliothèque testée `scripts/verify-release-candidate-lib.sh`), pas dans un
 bloc de code séparé dans ce document qui pourrait diverger du script réel.
 Cible SSH configurable par variable d'environnement (même mécanisme que
 `scripts/deploy-to-box.sh`) : `JEEDOM_BOX_HOST` (obligatoire),
-`JEEDOM_BOX_USER` (défaut `asahut`), `JEEDOM_BOX_PORT` (défaut `22`),
+`JEEDOM_BOX_USER` (défaut `dev`), `JEEDOM_BOX_PORT` (défaut `22`),
 `JEEDOM_BOX_PATH` (défaut `/var/www/html/plugins/jeedom2ha`) — jamais
 `dev@192.0.2.21` en dur dans le script versionné. Testé sans aucun vrai
 appel SSH (lecture de la box simulée par fixture) dans
@@ -994,7 +994,7 @@ relecture antérieure) :
 ### Sortie réelle obtenue — cas conforme (réexécuté le 2026-09-27, candidat = `origin/main`)
 
 ```
-$ export JEEDOM_BOX_HOST=192.0.2.21 JEEDOM_BOX_USER=asahut
+$ export JEEDOM_BOX_HOST=192.0.2.21 JEEDOM_BOX_USER=dev
 $ git fetch origin --quiet
 $ bash scripts/verify-release-candidate.sh origin/main
 SHA candidat : dd304f17fc3d1b9069ba9c14770a9b07a67d6d0e

@@ -300,7 +300,7 @@ Il remplace toute procédure rsync manuelle, copie SSH ad hoc ou improvisation d
 
 ### Prérequis
 
-- Connexion SSH configurée pour l'utilisateur `asahut` (sudo NOPASSWD requis)
+- Connexion SSH configurée pour l'utilisateur `dev` (sudo NOPASSWD requis)
 - Variable `JEEDOM_BOX_HOST` définie dans `.env` (voir `.env.example`)
 - `jq` installé localement (`brew install jq`)
 
@@ -336,7 +336,7 @@ Le script orchestre dans l'ordre (selon les flags activés) :
 | Destination | Jeedom Market (utilisateurs finaux) | Box de test (`dev@<JEEDOM_BOX_HOST>`) |
 | Finalité | Release utilisateur final | Validation terrain d'une story |
 | Permanence | Définitive | Éphémère, remplaçable à tout moment |
-| Droits requis | Token GitHub Market | SSH `asahut` + sudo NOPASSWD |
+| Droits requis | Token GitHub Market | SSH `dev` + sudo NOPASSWD |
 
 ## Proposition d'artefact de preflight
 

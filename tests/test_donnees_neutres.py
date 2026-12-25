@@ -20,6 +20,7 @@ FORBIDDEN = frozenset((
     '41ee187663f903e256bd2abeb70a0d73c69df9a09bb08c1a380d66a5aafede4c',
     '7b1f4a83186e0f50bcdbe1d0adcd48f4b1e654cf7b66633b385bda68b6fff52d',
     'e07114b87152804375fd7a55ab60c29f86e75abeedd21b2b421fa11b8a9e0250',
+    '945e4caa5e9f1d116fb1aba233fd3fd2206a20a9b7fb1e5937c6ad6ad8c67140',
 ))
 # Adresses privées en 192.168 admises comme exemples : aucune aujourd'hui (préférer 192.0.2.x, réservée à la documentation).
 ALLOWED_ADDRESSES = frozenset()

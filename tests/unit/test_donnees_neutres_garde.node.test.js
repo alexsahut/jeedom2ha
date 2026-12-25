@@ -22,6 +22,18 @@ test('garde — une ligne retirée n’est admise que par sa version neutralisé
   assert.deepEqual(removedLines(diffOf('a', '-x = 1', '+x = 1')), ['-x = 1'], 'ligne sans donnée de la maison');
 });
 
+test('garde — l’origine du gate : une ligne exacte, dans ses deux fichiers seulement', () => {
+  const old = `-const ORIGIN = 'https://domobox.${['famille-', 'sahut', '.fr'].join('')}';`;
+  const now = "+const ORIGIN = process.env.JEEDOM2HA_GATE_ORIGIN || 'https://domobox.example.org';";
+  for (const file of ['tests/e2e/gate/run-gate.mjs', 'tests/e2e/gate/page-load-request-inventory.mjs']) {
+    assert.deepEqual(removedLines(diffOf(file, old, now)), [], file);
+    assert.deepEqual(removedLines(diffOf(file, old)), [old], 'sans ajout');
+    assert.deepEqual(removedLines(diffOf(file, old, now + ' // x')), [old], 'ajout inexact');
+    assert.deepEqual(removedLines(diffOf(file, old.replace('const', 'let'), now)), [old.replace('const', 'let')], 'retrait inexact');
+  }
+  assert.deepEqual(removedLines(diffOf('tests/e2e/gate/lib/policy.mjs', old, now)), [old], 'autre fichier');
+});
+
 test('gate — variable absente ou origine inexacte : refus', async () => {
   const { requireGateEnv, requireGateOrigin } = await import(pathToFileURL(path.join(__dirname, '..', 'e2e', 'gate', 'lib', 'gate-env.mjs')).href);
   assert.throws(() => requireGateEnv('X', {}), /variable-absente: X/);
