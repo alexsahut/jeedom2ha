@@ -4,7 +4,8 @@
 	"pluginVersion": "1.2.0",
 	"specialAttributes": {},
 	"description": {
-		"fr_FR": "Pont entre Jeedom et Home Assistant : publie vos équipements Jeedom dans Home Assistant via MQTT Discovery et relaie états et commandes."
+		"fr_FR": "Pont entre Jeedom et Home Assistant : publie vos équipements Jeedom dans Home Assistant via MQTT Discovery et relaie états et commandes.",
+		"en_US": "Bridge between Jeedom and Home Assistant: publishes your Jeedom devices to Home Assistant through MQTT Discovery and relays states and commands."
 	},
 	"licence": "AGPL",
 	"author": "Alexandre SAHUT",
@@ -17,10 +18,10 @@
 	"hasDependency": true,
 	"hasOwnDeamon": true,
 	"maxDependancyInstallTime": 5,
-	"changelog": "https://github.com/alexsahut/jeedom2ha/blob/stable/docs/fr_FR/changelog.md",
-	"changelog_beta": "https://github.com/alexsahut/jeedom2ha/blob/beta/docs/fr_FR/changelog_beta.md",
-	"documentation": "https://github.com/alexsahut/jeedom2ha/blob/stable/docs/fr_FR/index.md",
-	"documentation_beta": "https://github.com/alexsahut/jeedom2ha/blob/beta/docs/fr_FR/index.md",
+	"changelog": "https://github.com/alexsahut/jeedom2ha/blob/stable/docs/#language#/changelog.md",
+	"changelog_beta": "https://github.com/alexsahut/jeedom2ha/blob/beta/docs/#language#/changelog_beta.md",
+	"documentation": "https://github.com/alexsahut/jeedom2ha/blob/stable/docs/#language#/index.md",
+	"documentation_beta": "https://github.com/alexsahut/jeedom2ha/blob/beta/docs/#language#/index.md",
 	"issue": "https://github.com/alexsahut/jeedom2ha/issues",
 	"link": {
 		"forum": ""

@@ -86,7 +86,7 @@ Une exception ne doit exister que si elle est explicitement justifiée et docume
 - Une pull request doit identifier clairement la story ou le fix traité.
 - Une pull request de développement ne doit jamais cibler `beta`.
 - Une pull request de développement ne doit jamais cibler `stable`.
-- La promotion de `main` vers `beta` doit passer par une pull request dédiée de promotion.
+- La promotion de `main` vers `beta` doit passer par une pull request dédiée de promotion, ouverte depuis `main` ou depuis une branche `release/vX.Y.Z`.
 - La promotion de `beta` vers `stable` doit passer par une pull request dédiée de promotion.
 - Aucune pull request ne doit cibler `develop`.
 
@@ -101,7 +101,7 @@ Une exception ne doit exister que si elle est explicitement justifiée et docume
 - Une story ne doit jamais être mergée directement vers `beta`.
 - Une story ne doit jamais être mergée directement vers `stable`.
 - `stable` ne doit jamais être promue directement depuis `main`.
-- La promotion vers `beta`/`stable` transite par une branche `release/vX.Y.Z` contenant le paquet épuré (voir section dédiée ci-dessous) ; le merge reste un merge commit.
+- La promotion vers `beta` transite par une branche `release/vX.Y.Z` contenant le paquet épuré (voir section dédiée ci-dessous) ; `stable` n'est promue que depuis `beta`. Le merge reste un merge commit.
 
 ## Politique de promotion `main -> beta -> stable`
 
@@ -123,15 +123,16 @@ Une exception ne doit exister que si elle est explicitement justifiée et docume
 déjà déployé et validé sur la box (SHA portant un tag `deploy-...`).
 
 - Le manifeste d'exclusion est `.github/market-package/manifest.txt` (dérivé de
-  `.rsync-plugin-deploy.filter`). Divergences : `CLAUDE.md`, `.gitignore` et `.rsync-plugin-deploy.filter` sont exclus ; `docs/fr_FR/` est **inclus**, car
-  `plugin_info/info.json` référence `docs/fr_FR/changelog*.md` et `docs/fr_FR/index.md`.
+  `.rsync-plugin-deploy.filter`). Divergences : `CLAUDE.md`, `.gitignore` et `.rsync-plugin-deploy.filter` sont exclus ; `docs/fr_FR/` et `docs/en_US/` sont **inclus**, car
+  `plugin_info/info.json` référence `docs/#language#/changelog*.md` et `docs/#language#/index.md`
+  (`#language#` est remplacé par le cœur Jeedom).
 - Le script écrit le paquet sur une branche `release/vX.Y.Z` créée depuis l'état courant de
-  `beta` (ou `stable`), en **un seul commit** : `release vX.Y.Z (source <sha>)`.
-- La promotion se fait par PR `release/vX.Y.Z -> beta` (puis `-> stable`), fusionnée par
+  `beta`, en **un seul commit** : `release vX.Y.Z (source <sha>)`.
+- La promotion se fait par PR `release/vX.Y.Z -> beta`, puis `beta -> stable`, fusionnées par
   **merge commit** : jamais fast-forward, jamais squash, jamais push direct.
 - Le script ne pousse jamais lui-même ; push et PR sont des actions humaines explicites.
 - Une story ne cible toujours jamais `beta`/`stable` : seules les branches `release/vX.Y.Z`
-  produites par ce script le font.
+  produites par ce script ciblent `beta`, et seule `beta` cible `stable`.
 - La CI (`Market Package Check`) rejette toute régression du manifeste.
 
 ### Décision retenue pour la protection de branche (Option 1)
@@ -150,9 +151,8 @@ déjà déployé et validé sur la box (SHA portant un tag `deploy-...`).
 **Statut : proposition documentaire.** Cette story ne modifie ni la configuration réelle de
 protection de branche GitHub, ni les branches `beta`/`stable`. Points à traiter par Alex avant
 la première promotion réelle :
-1. `PR Routing Policy` (`pr-governance.yml`) n'autorise aujourd'hui que `main -> beta` et
-   `beta -> stable` : une PR `release/vX.Y.Z -> beta` serait refusée. Le routage devra être
-   amendé séparément (hors périmètre A2).
+1. **Traité** : `PR Routing Policy` (`pr-governance.yml`) autorise `main -> beta`,
+   `release/vX.Y.Z -> beta` (format strict, sans suffixe) et `beta -> stable`, rien d'autre.
 2. Les checks requis sur `beta`/`stable` doivent se limiter à `Market Package Check` (les autres
    workflows n'existent pas sur ces branches épurées).
 
