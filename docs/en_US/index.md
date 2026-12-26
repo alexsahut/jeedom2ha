@@ -13,7 +13,7 @@ The plugin screen has no help sentence: a status is read from its colour, its ic
 1. [Getting started](premiers-pas.md) — one page to get going.
 2. [Plugin overview and terms](#overview) — including [Good to know first](#good-to-know-first).
 3. [State glossary](#state-glossary) — colour, icon, word.
-4. [Requirements and installation](#requirements-and-installation) — and [Install from GitHub (beta)](installation-github.md).
+4. [Requirements and installation](#requirements-and-installation) — and [Install from GitHub](installation-github.md).
 5. [The screens](#the-screens), one per section:
    - [The status bar](#la-barre-détat-status-bar) · [The home page and chips](#the-home-page-and-chips) · [To do](#à-faire-to-do)
    - [The room and the card](#la-pièce-et-la-fiche-room-and-card) · [Fix the type](#-corriger-le-type--fix-the-type) · [Choose what is published](#-choisir-ce-qui-est-publié--choose-what-is-published) ([Exclude a room](#exclure-une-pièce-exclude-a-room))
@@ -115,8 +115,8 @@ The details of the rules (priority between states, command categories, figures) 
 
 **Installation**
 
-1. Install the plugin from a GitHub archive, following [Install from GitHub (beta)](installation-github.md). It is not yet available on the Jeedom Market.
-2. On the plugin page, start the installation of the dependencies and wait for the operation to finish (followed in the `jeedom2ha` log).
+1. In Jeedom, add the plugin from the Github source, `stable` branch, following [Install from GitHub](installation-github.md). It is a free plugin, under the AGPL licence, distributed on GitHub.
+2. Enable the plugin: the installation of the dependencies starts by itself. Wait until it is finished (followed in the `jeedom2ha_packages` log).
 3. Open the plugin page: the [start guide](#-le-guide-de-démarrage--the-start-guide) takes you through to the first publication.
 
 ---

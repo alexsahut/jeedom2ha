@@ -8,7 +8,7 @@ This page is enough to get started. The screen has no help sentence: hover over 
 
 ## What you need
 
-- Jeedom 4.5 or newer, on Debian 12, with the plugin installed and its dependencies (plugin page, « Dépendances » (Dependencies) block).
+- Jeedom 4.5 or newer, on Debian 12, with the plugin installed (see [Installing from GitHub](installation-github.md)) and its dependencies (plugin page, « Dépendances » (Dependencies) block).
 - The **MQTT broker** that Home Assistant already uses: the message server that Home Assistant also listens to (for example the one of the Jeedom MQTT Manager plugin, or Mosquitto).
 - In Home Assistant, the **MQTT** integration, with discovery enabled (this is its default setting).
 
