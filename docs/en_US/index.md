@@ -125,6 +125,8 @@ The details of the rules (priority between states, command categories, figures) 
 
 The plugin page (**Plugins › Communication › jeedom2ha**) contains, from top to bottom: the status bar, then two tabs, **« Équipements »** (Devices) (the home and its rooms) and **« Scénarios »** (Scenarios). Clicking a room opens the room and the card of its devices, on the same page.
 
+<a id="la-barre-détat"></a>
+
 ### La barre d'état (Status bar)
 
 <!-- CAPTURE: barre d'état -->
@@ -252,6 +254,8 @@ A greyed-out button or position shows **its own reason** in a tooltip (hover ove
 A position already chosen remains the current position of the control: it is not greyed out. A greyed-out button with no particular reason shows « Cette action est sans effet dans l’état courant. » (This action has no effect in the current state.)
 
 « Cette entité ne se règle pas seule » (This entity cannot be set on its own): all its commands also serve another entity; « Automatique » (Automatic), « Toujours » (Always) and « Jamais » (Never) are greyed out for it, set the whole device. « Ce type Home Assistant est invalide pour cette entité » (This Home Assistant type is invalid for this entity): the device lacks what this type needs.
+<a id="corriger-le-type"></a>
+
 ### « Corriger le type » (Fix the type)
 
 <!-- CAPTURE: corriger le type -->
@@ -267,6 +271,8 @@ The panel opens **over the page**, from the link in the « Type HA » (HA type) 
 4. **« Enregistrer et publier »** (Save and publish) saves the type and publishes the device. A banner states the result and offers « Annuler » (Cancel) for 10 seconds.
 
 The « Type HA » (HA type) column then shows « Personnalisé : Lumière (light) » (Custom: Light). To go back to the plugin's choice, reopen the panel and choose « Automatique » (Automatic).
+
+<a id="choisir-ce-qui-est-publié"></a>
 
 ### « Choisir ce qui est publié » (Choose what is published)
 
@@ -314,6 +320,8 @@ A scenario that is published and then disabled keeps its button, greyed out in H
 
 Configuration opens with **⚙** (« Configuration » (Configuration)) or, from the guide, with « Ouvrir la configuration MQTT » (Open the MQTT configuration). It only sets the broker and a few advanced settings; each explanation is in the ⓘ tooltip. « Retour à la page du plugin » (Back to the plugin page), at the top and bottom, returns to the page.
 
+<a id="connexion-au-broker-mqtt"></a>
+
 #### Connection to the MQTT broker
 
 > **One jeedom2ha installation per MQTT broker.** A second installation connected to the same broker (test box, backup restored elsewhere) would remove the scenario buttons of the first one, and vice versa. Connect a test box to a different broker.
@@ -322,6 +330,8 @@ Enter the broker that Home Assistant already uses: « Hôte MQTT » (MQTT host) 
 
 **« Tester, enregistrer et redémarrer le démon »** (Test, save and restart the daemon) is the only main button. Three ticks light up one after the other: « Connexion testée » (Connection tested), « Réglages enregistrés » (Settings saved), « Démon redémarré » (Daemon restarted). **If the test fails, nothing is saved** and the message says what to check (« Ce nom ou cette adresse ne répond pas. » (This name or address does not respond.), « Identifiant ou mot de passe refusé. » (Login or password refused.)…). « Tester seulement » (Test only) tries without saving anything. « Récupérer depuis MQTT Manager » (Retrieve from MQTT Manager) only appears if that plugin is active. Jeedom's « Sauvegarder » (Save) button also saves these fields, but without testing or restarting the daemon.
 
+<a id="ce-qui-est-publié-avancé"></a>
+
 #### Ce qui est publié, « Avancé » (What is published, Advanced)
 
 - The configuration does not set what is published: the link **« Choisir ce qui est publié »** (Choose what is published) (↗) opens the plugin page on the panel [Choisir ce qui est publié (Choose what is published)](#-choisir-ce-qui-est-publié--choose-what-is-published).
@@ -329,6 +339,8 @@ Enter the broker that Home Assistant already uses: « Hôte MQTT » (MQTT host) 
 - **« Santé de Jeedom »** (Jeedom health): the box « Publier la santé de Jeedom » (Publish Jeedom health) (unticked by default) publishes the device described in [Santé de Jeedom (Jeedom health)](#-santé-de-jeedom--jeedom-health).
 - **« Alarme »** (Alarm): the optional « Code de désarmement » (Disarm code) field described in [Alarmes (Alarms)](#alarms).
 - « cron5 désactivé : mises à jour manuelles » (cron5 disabled: manual updates) appears only if the cron5 task is unticked in the « Fonctionnalités » (Features) block of Jeedom: changes to activation and exclusion then wait for a « Relire Jeedom » (Reread Jeedom).
+
+<a id="vérifier-linstallation"></a>
 
 ### « Vérifier l'installation » (Check the installation)
 
@@ -343,6 +355,8 @@ Enter the broker that Home Assistant already uses: « Hôte MQTT » (MQTT host) 
 - **« En attente »** (Pending) (grey): not yet checked, a « À corriger » (To fix) point comes before it.
 
 **« Pour le support »** (For support): **« Diagnostic »** (Diagnostics) (⬇) downloads a file describing your installation, to attach to your message on the forum; the **« Pseudonymiser »** (Pseudonymise) box replaces your names with aliases and hides the broker address. **« Avancé »** (Advanced) (folded): « Télécharger l'export de décision » (Download the decision export) (identifiers only, for a detailed analysis by support) and « Journaux du plugin : » (Plugin logs:) `jeedom2ha`, `jeedom2ha_daemon`, `jeedom2ha_packages`.
+
+<a id="le-guide-de-démarrage"></a>
 
 ### « Le guide de démarrage » (The start guide)
 
@@ -510,6 +524,8 @@ A Jeedom text information command whose value is set by **at least two actions**
 - **Manual route**: when only one side is recognised, « Corriger le type » (Fix type) completes the other, and the preview shows the list before saving. On a text information command whose actions already have the type `MODE_SET_STATE`, it offers **« Mode (état) »** (Mode (status)); on an action of a device whose info already carries `MODE_STATE` (or has received « Mode (état) » (Mode (status))), it offers **« Mode (commande) »** (Mode (command)), action by action (the list gains one choice per action). A command with no equivalent in Home Assistant keeps this link in the collapsed list of ignored commands (« Mode (état)… » (Mode (status))…, « Mode (commande)… » (Mode (command))…). When neither the info nor the actions are recognised, nothing is offered. This setting stays in the plugin: **Jeedom generic types (the role each command plays in Jeedom, such as a light state or an on/off command) are never modified** (they are also used by Homebridge and HomeKit).
 - Entity identifier: `select.jeedom2ha_<équipement>_select_<info d'état>` (its own namespace: it cannot clash with that of a sensor).
 
+<a id="alarmes"></a>
+
 ### Alarms
 
 A Jeedom device that carries the state of an alarm (`ALARM_ENABLE_STATE` or `ALARM_STATE`, as binary) is published as an **alarm** (`alarm_control_panel`). The Jeedom « Alarme » (Alarm) plugin and a generic virtual device (`ALARM_ENABLE` / `ALARM_DISABLE`) are supported.
@@ -551,6 +567,8 @@ A Jeedom device that carries the state of an alarm (`ALARM_ENABLE_STATE` or `ALA
 
 - Entity identifier: `alarm_control_panel.jeedom2ha_<équipement>` (unchanged).
 
+<a id="santé-de-jeedom"></a>
+
 ### « Santé de Jeedom » (Jeedom health)
 
 Option of the [configuration](#configuration), **disabled by default**: the checkbox **« Publier la santé de Jeedom »** (Publish Jeedom health) publishes to Home Assistant a device **« Santé de Jeedom »** (Jeedom health), **read-only**, read from the Jeedom core. All its entities are diagnostic entities, with no possible command from Home Assistant.
@@ -569,6 +587,8 @@ Option of the [configuration](#configuration), **disabled by default**: the chec
 - **Unavailable** when the jeedom2ha daemon is stopped (same availability as the « État du pont » (Bridge status) entity).
 - Outside the device: the device counts in no counter, and « Supprimer de Home Assistant » (Remove from Home Assistant) does not target it; only the checkbox publishes or removes it.
 - Identifiers: `binary_sensor.jeedom2ha_system_daemon_<plugin>`, `sensor.jeedom2ha_system_daemons_running`, `sensor.jeedom2ha_system_daemons_stopped`, `sensor.jeedom2ha_system_updates`, `sensor.jeedom2ha_system_messages`, `sensor.jeedom2ha_system_core_version` (a clean namespace, distinct from that of devices and of scenarios (Jeedom automations)).
+
+<a id="les-causes-de-blocage"></a>
 
 ### Causes of blocking
 

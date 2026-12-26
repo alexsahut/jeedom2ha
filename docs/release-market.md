@@ -1091,11 +1091,11 @@ aucune action** : le script ne pousse jamais, le push et la PR sont manuels et s
 
 Le paquet = arbre d'un SHA de `main` filtré par `.github/market-package/manifest.txt`. Il exclut
 `.git`, `.github/`, `.agent(s)/`, `.claude/`, `tests/`, `scripts/`, `_bmad*`, les fichiers de dev
-et tout `docs/` **sauf `docs/fr_FR/`**.
+et tout `docs/` **sauf `docs/fr_FR/` et `docs/en_US/`**.
 
-**Pourquoi `docs/fr_FR/` est inclus** : `plugin_info/info.json` référence `changelog`,
+**Pourquoi `docs/fr_FR/` et `docs/en_US/` sont inclus** : `plugin_info/info.json` référence `changelog`,
 `documentation`, `changelog_beta`, `documentation_beta` sous forme de liens
-`blob/<branche>/docs/fr_FR/...`. Sans ce dossier sur `beta`/`stable` épurées, ces liens
+`blob/<branche>/docs/#language#/...` (`#language#` remplacé par le cœur Jeedom). Sans ces dossiers sur `beta`/`stable` épurées, ces liens
 renverraient une 404. (`.rsync-plugin-deploy.filter`, utilisé par `deploy-to-box.sh`, n'est pas modifié et exclut
 toujours `docs/` : un test garantit que le manifeste exclut au moins tout ce qu'exclut ce filtre.)
 Deuxième divergence : `CLAUDE.md`, `.gitignore` et `.rsync-plugin-deploy.filter` (fichiers de dev)
@@ -1131,7 +1131,7 @@ Le script refuse : une version hors format `vX.Y.Z`, un SHA sans tag `deploy-*`
 `main`/`beta`/`stable`. Il travaille dans un worktree temporaire et supprime la branche locale
 en cas d'échec. Il crée un commit unique `release vX.Y.Z (source <sha>)` dont l'arbre est le
 paquet épuré **plus** les fichiers `retain` du manifeste (option 1, voir `docs/git-strategy.md`).
-Pour `beta -> stable`, utiliser `--base-ref origin/stable` avec le même `--source`.
+`stable` se promeut par une PR `beta -> stable`, seule source acceptée par `PR Routing Policy`.
 
 ### 7.4 Promotion réelle (actions humaines, hors périmètre de la story)
 
@@ -1142,15 +1142,14 @@ $ gh pr merge --merge          # merge commit : jamais --squash, jamais --rebase
 ```
 
 Prérequis non résolus (voir `docs/git-strategy.md`, « Décision retenue pour la protection de
-branche ») : `PR Routing Policy` refuse aujourd'hui toute PR vers `beta` dont la source n'est pas
-`main`, et les checks requis de `beta`/`stable` doivent être ramenés à `Market Package Check`.
+branche ») : `PR Routing Policy` accepte `release/vX.Y.Z -> beta`, mais les checks requis de `beta`/`stable` doivent être ramenés à `Market Package Check`.
 Option 1 retenue ; Option 2 (ajuster seulement les règles de protection) documentée, non retenue.
 Rien n'a été modifié côté GitHub.
 
 ### 7.5 CI anti-régression
 
 Le workflow `Market Package Check` construit le paquet sur toute PR vers `main` touchant le script,
-le manifeste, `plugin_info/` ou `docs/fr_FR/`, le valide (fichier interdit présent ou requis absent
+le manifeste, `plugin_info/`, `docs/fr_FR/` ou `docs/en_US/`, le valide (fichier interdit présent ou requis absent
 => échec) et lance `tests/test_market_package.py`. Sur une PR vers `beta`/`stable`, il valide
 l'arbre de la branche de release (`check . --release-tree`).
 

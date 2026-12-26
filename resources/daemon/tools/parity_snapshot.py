@@ -744,7 +744,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     capture_parser = sub.add_parser(
         "capture", help="Relève un snapshot (décisions + MQTT retained)."
     )
-    capture_parser.add_argument("--base-url", required=True, help="ex. http://192.168.1.21:PORT")
+    capture_parser.add_argument("--base-url", required=True, help="ex. http://192.0.2.21:PORT")
     capture_parser.add_argument("--mqtt-inventory-file", help="Inventaire SSH du wrapper VM (aucun client MQTT local requis).")
     capture_parser.add_argument(
         "--mqtt-state-inventory-file",
