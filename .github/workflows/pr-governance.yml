@@ -81,11 +81,15 @@ jobs:
 
               print(f"PR de developpement valide: {head} -> {base}")
           elif base == "beta":
-              if head != "main":
+              is_release = re.fullmatch(
+                  r"release/v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)", head
+              )
+              if head != "main" and not is_release:
                   fail(
-                      f"Promotion invalide: une PR vers beta doit venir de main, pas de '{head}'."
+                      "Promotion invalide: une PR vers beta doit venir de main ou d'une "
+                      f"branche release/vX.Y.Z, pas de '{head}'."
                   )
-              print("Promotion valide detectee: main -> beta")
+              print(f"Promotion valide detectee: {head} -> beta")
           elif base == "stable":
               if head != "beta":
                   fail(

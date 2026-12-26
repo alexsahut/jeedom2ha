@@ -54,6 +54,7 @@ def fixture_repo(tmp_path):
                 "desktop/js/a.js", "resources/daemon/main.py", "resources/daemon/export/decision_export.py",
                 "resources/daemon/tests/t.py",
                 "docs/fr_FR/changelog.md", "docs/fr_FR/changelog_beta.md", "docs/fr_FR/index.md",
+                "docs/en_US/index.md", "docs/en_US/installation-github.md",
                 "docs/git-strategy.md", "docs/ci.md", "docs/index.md", ".github/ci.yml",
                 ".claude/x.md", ".agent/x.md", ".agents/x.md", "_bmad/x.md", "_bmad-output/x.md",
                 "tests/test_a.py", "scripts/s.sh", ".env", ".env.local", "README.md", "CLAUDE.md",
@@ -67,9 +68,12 @@ def fixture_repo(tmp_path):
     return repo
 
 
-def test_manifest_loads_and_keeps_docs_fr_fr():
+def test_manifest_loads_and_keeps_user_docs():
     m = mp.load_manifest()
     assert mp.is_included(m["rules"], "docs/fr_FR/changelog.md")
+    assert mp.is_included(m["rules"], "docs/en_US/changelog.md")
+    for rel in ["docs/en_US/index.md", "docs/en_US/installation-github.md"]:
+        assert rel in m["require"], rel
     assert not mp.is_included(m["rules"], "docs/git-strategy.md")
 
 
@@ -118,6 +122,8 @@ def test_real_repo_package_has_no_dev_files(tmp_path):
     for name in DEV_FILES:
         assert not (out / name).exists(), name
     assert (out / "docs/fr_FR/index.md").exists()
+    assert (out / "docs/en_US/index.md").exists()
+    assert (out / "docs/en_US/installation-github.md").exists()
     # Extrait du CSS du cœur Jeedom (GPL) recopié pour le harnais Chromium : outil de test, jamais livré au Market.
     assert (REPO / "tests/unit/helpers/core_css_reel.js").exists()
     assert not (out / "tests/unit/helpers/core_css_reel.js").exists()
@@ -135,6 +141,7 @@ def test_ac1_ac3_build_matches_filtered_source(fixture_repo, tmp_path):
             expected.add(rel)
     assert set(mp.list_files(str(out))) == expected
     assert "docs/fr_FR/index.md" in expected
+    assert "docs/en_US/index.md" in expected
     for forbidden in [".github/ci.yml", ".claude/x.md", ".agent/x.md", ".agents/x.md",
                       "_bmad/x.md", "tests/test_a.py", "scripts/s.sh", "docs/git-strategy.md",
                       "CLAUDE.md", ".gitignore", ".rsync-plugin-deploy.filter",
@@ -164,8 +171,9 @@ def test_ac2_check_rejects_regressions(fixture_repo, tmp_path):
     write(out, "tests/t.py")
     assert any(".github/workflows/x.yml" in v for v in mp.check(str(out)))
     # fichier requis absent
-    (out / "docs/fr_FR/index.md").unlink()
-    assert any("docs/fr_FR/index.md" in v for v in mp.check(str(out)))
+    for rel in ["docs/fr_FR/index.md", "docs/en_US/index.md", "docs/en_US/installation-github.md"]:
+        (out / rel).unlink()
+        assert any(rel in v for v in mp.check(str(out))), rel
 
 
 def test_ac2_check_catches_manifest_rule_regression(fixture_repo, tmp_path):

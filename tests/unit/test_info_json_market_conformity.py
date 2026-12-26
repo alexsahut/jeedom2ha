@@ -23,9 +23,10 @@ REQUIRED_FIELDS = (
     "changelog", "documentation", "changelog_beta", "documentation_beta",
 )
 MIN_DESCRIPTION_LEN = 80
+DOC_LANGUAGES = ("fr_FR", "en_US")
 UNTESTED_COMPATIBILITY = {"luna", "atlas"}
 BLOB_RE = re.compile(
-    r"^https://github\.com/[^/]+/[^/]+/blob/(?P<branch>[^/]+)/(?P<path>docs/fr_FR/.+)$"
+    r"^https://github\.com/[^/]+/[^/]+/blob/(?P<branch>[^/]+)/(?P<path>docs/#language#/.+)$"
 )
 SEMVER_RE = re.compile(r"^\d+\.\d+\.\d+$")
 
@@ -53,10 +54,11 @@ def _version_tags(raw):
     return [t for t in (raw or "").splitlines() if re.fullmatch(r"v\d+\.\d+\.\d+", t)]
 
 
-def _repo_file(url):
+def _repo_file(url, lang="fr_FR"):
+    """Fichier visé une fois `#language#` remplacé, comme le fait plugin::byId dans le cœur Jeedom."""
     m = BLOB_RE.match(url)
-    assert m, f"lien hors docs/fr_FR : {url}"
-    return ROOT / m.group("path")
+    assert m, f"lien hors docs/#language# : {url}"
+    return ROOT / m.group("path").replace("#language#", lang)
 
 
 def test_required_fields_present(info):
@@ -66,7 +68,7 @@ def test_required_fields_present(info):
 
 def test_description_min_length_per_declared_language(info):
     assert info["language"], "language ne doit pas être vide"
-    for lang in info["language"]:
+    for lang in info["description"]:
         text = info["description"].get(lang, "")
         assert len(text) >= MIN_DESCRIPTION_LEN, (
             f"description.{lang} : {len(text)} car. < {MIN_DESCRIPTION_LEN}"
@@ -74,9 +76,12 @@ def test_description_min_length_per_declared_language(info):
 
 
 def test_language_matches_description_and_docs(info):
-    assert set(info["description"]) == set(info["language"])
-    assert info["language"] == ["fr_FR"], "seule la doc fr_FR existe (décision 20-5)"
-    assert (ROOT / "docs" / "fr_FR").is_dir()
+    assert set(info["description"]) == set(DOC_LANGUAGES)
+    for lang in DOC_LANGUAGES:
+        assert (ROOT / "docs" / lang).is_dir()
+    # `language` annonce la langue de l'interface : en_US seulement quand core/i18n/en_US.json existera.
+    translated = {p.stem for p in (ROOT / "core" / "i18n").glob("*.json")}
+    assert set(info["language"]) == {"fr_FR"} | translated
 
 
 @pytest.mark.parametrize("field,branch", [
@@ -85,9 +90,10 @@ def test_language_matches_description_and_docs(info):
 ])
 def test_doc_links_target_channel_branch_and_existing_file(info, field, branch):
     m = BLOB_RE.match(info[field])
-    assert m, f"{field} doit pointer vers blob/{branch}/docs/fr_FR/... : {info[field]}"
+    assert m, f"{field} doit pointer vers blob/{branch}/docs/#language#/... : {info[field]}"
     assert m.group("branch") == branch
-    assert _repo_file(info[field]).is_file(), f"{field} : fichier absent du dépôt"
+    for lang in DOC_LANGUAGES:
+        assert _repo_file(info[field], lang).is_file(), f"{field} : fichier {lang} absent du dépôt"
 
 
 def test_compatibility_excludes_untested_platforms(info):

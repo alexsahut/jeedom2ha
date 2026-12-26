@@ -291,6 +291,9 @@ describe('25.4 / AC31 — le démon, les routes et les artefacts figés ne chang
     'resources/daemon/cache/disk_cache.py::with open(cache_path, "w", encoding="utf-8") as f:',
   ];
 
+  // chore/paquet-public : l'aide de `--base-url` cite une adresse de documentation (RFC 5737) au lieu d'une adresse locale.
+  const REPLACED_BY_PAQUET_PUBLIC = /^resources\/daemon\/tools\/parity_snapshot\.py::capture_parser\.add_argument\("--base-url", required=True, help="ex\. http:\/\/[\d.]+:PORT"\)$/;
+
   // Correctif fix/deploy-preserve-python-venv (défaut constaté le 20/10 sur la VM de démo, Jeedom 4.6.1 / Debian 12) : l'étape 1b
   // de deploy-to-box.sh supprimait (rsync --delete) puis passait en 644 `resources/python_venv/`, le venv que le cœur Jeedom crée
   // pour les dépendances pip3 et avec lequel il lance le démon → « python_venv/bin/python3: not found ». Seules ces trois lignes
@@ -610,6 +613,7 @@ describe('25.4 / AC31 — le démon, les routes et les artefacts figés ne chang
         && !REPLACED_BY_24_15.includes(`${f}::${line}`)
         && !REPLACED_BY_FIX_SYNC_BODY_LIMIT.includes(`${f}::${line}`)
         && !REPLACED_BY_FIX_B04.includes(`${f}::${line}`)
+        && !REPLACED_BY_PAQUET_PUBLIC.test(`${f}::${line}`)
         && !REPLACED_BY_24_17.includes(`${f}::${line}`)
         && !REPLACED_BY_FIX_SWITCH_APPARIEMENT.includes(`${f}::${line}`)
         && !REPLACED_BY_SELECT_MODE.includes(`${f}::${line}`)
