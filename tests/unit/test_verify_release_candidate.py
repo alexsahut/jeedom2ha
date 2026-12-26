@@ -167,7 +167,7 @@ class TestCheckBoxShaMatchesCandidate:
 
 def test_library_never_references_ssh_or_scp():
     """Host-agnostic par construction : c'est ce qui rend les tests ci-dessus
-    valides sans jamais se connecter à la box réelle (192.168.1.21)."""
+    valides sans jamais se connecter à la box réelle (192.0.2.21)."""
     code_lines = [
         line for line in LIB.read_text().splitlines()
         if line.strip() and not line.strip().startswith("#")

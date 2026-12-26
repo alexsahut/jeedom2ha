@@ -12,7 +12,7 @@ Gating structurel : le registry agrège l'eqLogic quand les mappers produisent
 plusieurs entités (switch + sensors + binary_sensor), sans allowlist d'IDs.
 Aucun autre eqLogic mono-switch ne devient multi-domaine.
 
-Fixture fidèle au terrain (box 192.168.1.21, capture 2026-06-19).
+Fixture fidèle au terrain (box 192.0.2.21, capture 2026-06-19).
 """
 
 from __future__ import annotations

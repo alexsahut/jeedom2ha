@@ -18,7 +18,7 @@ so that je peux vérifier sans MQTT/CLI qu'un équipement Energy est correctemen
 4. Aucune modification de comportement de mapping, validation ou publication : `resources/daemon/mapping/sensor.py` et `resources/daemon/discovery/publisher.py` ne changent pas de logique métier (seule l'exposition des données déjà calculées est étendue).
 5. Le endpoint diagnostic (`GET /system/diagnostics`, `_handle_system_diagnostics`) expose `state_class` et `unit_of_measurement` par commande matched dans son payload JSON, en lecture depuis `MappingResult.reason_details` déjà disponible en mémoire — aucune nouvelle donnée calculée, uniquement une lecture supplémentaire de ce qui existe déjà.
 6. Tests unitaires daemon (payload diagnostic) et JS (`buildEquipmentModel`, présentateur scope summary) couvrant : présence du state_class/unit quand disponible, absence propre quand non disponible, non-régression des champs existants.
-7. Gate terrain sur box réelle (192.168.1.21) : au moins un sensor power (`state_class=measurement`) et un sensor energy (`state_class=total_increasing`) visibles avec leur state_class dans la console après sync, sans régression sur le rendu des autres équipements.
+7. Gate terrain sur box réelle (192.0.2.21) : au moins un sensor power (`state_class=measurement`) et un sensor energy (`state_class=total_increasing`) visibles avec leur state_class dans la console après sync, sans régression sur le rendu des autres équipements.
 
 ## Tasks / Subtasks
 
@@ -45,7 +45,7 @@ so that je peux vérifier sans MQTT/CLI qu'un équipement Energy est correctemen
   - [x] Suite complète daemon (`pytest`) : 958/958 passed (baseline 925 avant cette story). Golden-file `expected_sync_snapshot.json` régénéré délibérément (`GOLDEN_REGEN=1`) : diff confirmé purement additif (state_class/unit_of_measurement sur 2 équipements). Suite JS : 209/209 passed.
 
 - [x] Task 5 — Gate terrain (AC: #7)
-  - [x] Après `--cleanup-discovery --restart-daemon` sur la box réelle (192.168.1.21), vérifié via `/system/diagnostics` qu'un sensor power (eq 156 "Frigo", `state_class=measurement`, `unit_of_measurement=W`) et un sensor energy (eq 592 "Compteur CE", `state_class=total_increasing`, `unit_of_measurement=kWh`) exposent bien leur state_class/unité.
+  - [x] Après `--cleanup-discovery --restart-daemon` sur la box réelle (192.0.2.21), vérifié via `/system/diagnostics` qu'un sensor power (eq 156 "Frigo", `state_class=measurement`, `unit_of_measurement=W`) et un sensor energy (eq 592 "Compteur CE", `state_class=total_increasing`, `unit_of_measurement=kWh`) exposent bien leur state_class/unité.
   - [x] Zéro régression visuelle : le cycle de déploiement republie normalement tous les autres équipements sans changement de comportement.
 
 ### Review Follow-ups (AI)
@@ -105,7 +105,7 @@ Claude Sonnet 5 (claude-cli/claude-sonnet-5)
 - Rendu console (`jeedom2ha.js::buildDetailRow`) affiche un badge "Energy" inline (style existant) dans la section "Typage Jeedom", uniquement quand `state_class` est présent — sans placeholder par défaut.
 - Aucune modification de `resources/daemon/mapping/sensor.py` ni `resources/daemon/discovery/publisher.py` (AC4 respecté).
 - Tests : 958/958 daemon pytest (nouveau fichier `test_story_15_1_diagnostic_energy_visibility.py`, 4 tests), 209/209 JS node tests (2 tests ajoutés à `test_scope_summary_presenter.node.test.js`, 3 nouveaux dans `test_story_15_1_energy_badge_console.node.test.js`).
-- Gate terrain box réelle (192.168.1.21) : validé end-to-end via `/system/diagnostics`, sensor power (eq 156 "Frigo", measurement/W) et sensor energy (eq 592 "Compteur CE", total_increasing/kWh) confirmés visibles avec leurs métadonnées Energy, sans régression sur le reste du cycle de déploiement.
+- Gate terrain box réelle (192.0.2.21) : validé end-to-end via `/system/diagnostics`, sensor power (eq 156 "Frigo", measurement/W) et sensor energy (eq 592 "Compteur CE", total_increasing/kWh) confirmés visibles avec leurs métadonnées Energy, sans régression sur le reste du cycle de déploiement.
 - Code review adversarial (BMAD `code-review`) : 0 High, 0 Medium, 1 Low. Le Low (`additional_mappings` non couvert par `matched_commands`, préexistant à cette story) a été ajouté en Review Follow-up plutôt que corrigé, car hors scope AC4 (pas de réouverture du mapping). Toutes les AC validées implémentées, tous les tasks vérifiés (pas de faux [x]), aucun écart Git vs File List.
 
 ### File List

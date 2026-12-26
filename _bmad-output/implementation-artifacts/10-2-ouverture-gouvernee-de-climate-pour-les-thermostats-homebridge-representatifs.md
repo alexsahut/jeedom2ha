@@ -11,7 +11,7 @@ afin que la compatibilité minimale utile couvre aussi le chauffage et les consi
 ## Acceptance Criteria
 
 **AC1 — Cadrage des contraintes `climate` depuis la référence HA**
-**Given** les thermostats représentatifs identifiés par l'audit (`Thermostat chambre Arthur`, `Thermostat chambre Margaux`, `Thermostat chambre parent`, `Thermostat Galerie`, `Thermostat RDC`, `Thermostat SDB`, `Thermostat SPA`)
+**Given** les thermostats représentatifs identifiés par l'audit (`Thermostat chambre Nord`, `Thermostat chambre Sud`, `Thermostat chambre parent`, `Thermostat Galerie`, `Thermostat RDC`, `Thermostat SDB`, `Thermostat SPA`)
 **When** la story est cadrée contre `ha-projection-reference.md`
 **Then** les contraintes `climate` nécessaires sont citées explicitement depuis la référence HA
 
@@ -146,7 +146,7 @@ claude-cli/claude-sonnet-4-6
   - Correctif 2 : ordre `MapperRegistry` ajusté pour prioriser `ClimateMapper` avant `BinarySensorMapper` afin d'éviter la capture des thermostats via `THERMOSTAT_STATE`.
   - Validation locale : `pytest -q resources/daemon/tests/unit/test_story_10_2_climate_opening.py resources/daemon/tests/unit/test_story_8_1_mapper_registry.py` → `24 passed`.
   - Validation box réelle (sync) : `mapping_summary.climates_published = 7` ; logs daemon : publication `homeassistant/climate/jeedom2ha_{240,242,219,217,128,193,595}/config` + unpublish des `binary_sensor` thermostats.
-  - Validation HA live : 7 entités `climate` visibles (`Thermostat chambre Arthur`, `Thermostat chambre Margaux`, `Thermostat chambre parent`, `Thermostat Galerie`, `Thermostat RDC`, `Thermostat SDB`, `Thermostat SPA`).
+  - Validation HA live : 7 entités `climate` visibles (`Thermostat chambre Nord`, `Thermostat chambre Sud`, `Thermostat chambre parent`, `Thermostat Galerie`, `Thermostat RDC`, `Thermostat SDB`, `Thermostat SPA`).
   - Commandabilité minimale utile validée structurellement via payload discovery (`temperature_command_topic`, `temperature_state_topic`, `modes=["heat","off"]`) pour les 7 thermostats.
 - Status passé à `done`.
 

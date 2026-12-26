@@ -16,7 +16,7 @@ Cycle actif: Moteur de projection explicable
 
 ## Preuves
 
-- Gate terrain (2026-07-04, box 192.168.1.21, 2e passage apres correctif) : `homeassistant/switch/jeedom2ha_67_382/config` publie, etat `ON`, zero regression sur les groupes SWITCH_* existants (eq583, eq628).
+- Gate terrain (2026-07-04, box 192.0.2.21, 2e passage apres correctif) : `homeassistant/switch/jeedom2ha_67_382/config` publie, etat `ON`, zero regression sur les groupes SWITCH_* existants (eq583, eq628).
 - 10/10 tests story PASS, 1456 passed sur la suite complete (24 echecs pre-existants inchanges, lies a une dependance locale absente hors scope).
 - Code review APPROVE, 0 finding Critical/High ; 1 finding LOW herite documente (garde-fous anti-faux-positif de `_map_energy_switch` non appliques a `_group_switch_cmds`, deja vrai avant cette story, non aggrave).
 

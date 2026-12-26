@@ -34,7 +34,7 @@
 
 // Origine autorisée par défaut ; surchargée par ctx.origin (intercepteur à venir,
 // par exemple pour pointer vers un serveur de test local).
-export const DEFAULT_ORIGIN = 'https://domobox.famille-sahut.fr';
+export const DEFAULT_ORIGIN = 'https://domobox.example.org';
 
 function resolveOrigin(ctx) {
   if (ctx && typeof ctx === 'object' && typeof ctx.origin === 'string' && ctx.origin) {

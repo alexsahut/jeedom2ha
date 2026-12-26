@@ -36,7 +36,7 @@ Alternatives écartées : Rollback (N/A — le code est bon et mergé) ; MVP Rev
 ## Section 4 — Detailed Change Proposals
 
 ### Gate terrain 11.1-bis (AC6) — exécuté, PASS
-Box 192.168.1.21, 2026-06-19. `POST /action/execute {intention:"supprimer", portee:"equipement", selection:[553]}` → `succes`. `mosquitto_sub homeassistant/+/+/config` : eq553 **65 → 0** topics `config` retained, **zéro ghost** (dépublication multi-sensor exhaustive prouvée sur 65 capteurs réels). Restauration via `getFullTopology()` + `callDaemon('/action/sync')` (284 eq_logics) → eq553 **revenu à 65**.
+Box 192.0.2.21, 2026-06-19. `POST /action/execute {intention:"supprimer", portee:"equipement", selection:[553]}` → `succes`. `mosquitto_sub homeassistant/+/+/config` : eq553 **65 → 0** topics `config` retained, **zéro ghost** (dépublication multi-sensor exhaustive prouvée sur 65 capteurs réels). Restauration via `getFullTopology()` + `callDaemon('/action/sync')` (284 eq_logics) → eq553 **revenu à 65**.
 
 ### sprint-status.yaml
 - `11-1-msunpv-…` : `review` → **`done`**

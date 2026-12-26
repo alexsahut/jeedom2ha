@@ -41,17 +41,17 @@ afin de suivre et piloter depuis mon dashboard solaire les charges arbitrées pa
 
 11. **Golden corpus, test de généricité et non-régression complète.** Le golden corpus intègre un cas eq583 (multi-domaine + 3 switches) et un cas eq628 (4 switches). **Test de généricité explicite** : un eqLogic `SWITCH_*` **fictif hors eq583/eq628** (≥2 trios) vérifie que le multi-switch s'active par **structure** (pas par ID) ET qu'en signature `SWITCH_*` pure il sort `probable` (donc bloqué sous `sure_only`, non auto-publié). `expected_sync_snapshot.json` n'est régénéré que pour les deltas attendus ; la suite pytest complète reste verte (baseline ≥ 917, Story 11.2 incluse).
 
-12. **Gate terrain.** Sur box réelle DEV/TEST `192.168.1.21`, après `deploy → restart → sync` : les topics discovery des entités eq583 (3 sensors + 2 binary_sensors + **3 switches**) et eq628 (**4 switches**) sont publiés sous leurs devices `jeedom2ha_583` / `jeedom2ha_628` ; les switches alimentés par readback sont **non-`unknown`** (état streamé par 12.2) ; les valeurs sont lisibles dans HA/MQTT. Vérifier en parallèle qu'**aucun des 11 autres `SWITCH_*`** n'apparaît de façon inattendue (selon `published_scope` et `confidence_policy` de la box). Gate documentable avec waiver explicite si l'équipement live est indisponible.
+12. **Gate terrain.** Sur box réelle DEV/TEST `192.0.2.21`, après `deploy → restart → sync` : les topics discovery des entités eq583 (3 sensors + 2 binary_sensors + **3 switches**) et eq628 (**4 switches**) sont publiés sous leurs devices `jeedom2ha_583` / `jeedom2ha_628` ; les switches alimentés par readback sont **non-`unknown`** (état streamé par 12.2) ; les valeurs sont lisibles dans HA/MQTT. Vérifier en parallèle qu'**aucun des 11 autres `SWITCH_*`** n'apparaît de façon inattendue (selon `published_scope` et `confidence_policy` de la box). Gate documentable avec waiver explicite si l'équipement live est indisponible.
 
 13. **Forward-compat avec l'epic suivant « config par équipement à la Homebridge » (contrainte structurante).** Aucune décision de cette story ne doit devenir un **frein** à un futur epic permettant à l'opérateur de configurer **chaque équipement** individuellement. Concrètement : (a) **aucun `eq_id` codé en dur** comme logique sémantique ou de périmètre (c'est l'objet d'Option A) ; (b) la classification (est-ce un switch ? quel device_class ? combien de switches ?) est **dérivée de données** (structure terrain + capacités), donc **surchargeable par équipement** plus tard sans réécrire le moteur ; (c) le périmètre s'appuie sur `published_scope` (déjà per-équipement) — **graine** de la config par équipement, à enrichir et non à contourner ; (d) `confidence_policy` est aujourd'hui **global** (`http_server.py:1216`) : la story ne doit **rien** coder qui empêche une bascule future vers une politique **per-équipement** (pas de constante globale en dur qui supposerait l'unicité de la politique).
 
 ## Tasks / Subtasks
 
-- [x] Task 0 — Pre-flight terrain (DEV/TEST ONLY — pas la release Market) — **EXÉCUTÉE le 2026-06-19 (box `192.168.1.21`, capture read-only `jeedom2ha::getFullTopology()`, aucune mutation HA).**
+- [x] Task 0 — Pre-flight terrain (DEV/TEST ONLY — pas la release Market) — **EXÉCUTÉE le 2026-06-19 (box `192.0.2.21`, capture read-only `jeedom2ha::getFullTopology()`, aucune mutation HA).**
   - [x] Connexion SSH + sudo box validés (read-only).
   - [x] **Topologie réelle eq583 ET eq628 capturée** → `_bmad-output/terrain-captures/11-3-topology-eq583-eq628-20260619.json`. Voir §Capture terrain Task 0.
   - [x] **Divergences terrain analysées + escalade → décisions de design D1–D4 prises (Option A, 2026-06-19).** Voir §Décisions de design.
-  - [x] Déploiement/gate live (`deploy-to-box.sh --cleanup-discovery --restart-daemon`) : **PASS le 2026-06-21** après feu vert utilisateur (box `192.168.1.21`, `Deploy complete.`).
+  - [x] Déploiement/gate live (`deploy-to-box.sh --cleanup-discovery --restart-daemon`) : **PASS le 2026-06-21** après feu vert utilisateur (box `192.0.2.21`, `Deploy complete.`).
 
 - [x] Task 1 — Figer le besoin multi-domaine + multi-switch et la clé de regroupement structurelle (AC: 2, 3, 4, 5)
   - [x] À partir de la topologie réelle (Task 0), figer pour eq583 et eq628 la liste des commandes éligibles et leur domaine cible (`sensor` info numérique, `binary_sensor` info binaire non consommée par un switch, `switch` logique = trio état+On+Off).
@@ -84,7 +84,7 @@ afin de suivre et piloter depuis mon dashboard solaire les charges arbitrées pa
   - [x] **Généricité + non-débordement** : test avec un eqLogic `SWITCH_*` fictif (≥2 trios) hors eq583/628 → multi-switch déclenché par structure ; en signature `SWITCH_*` pure → `probable`, donc `probable_skipped` sous `sure_only` (AC#8c, AC#11).
   - [x] Régénérer `expected_sync_snapshot.json` (hook `GOLDEN_REGEN=1`) — vérifier l'ordre du registry et les compteurs.
   - [x] Lancer la suite pytest complète (`python3 -m pytest -q`) → unit daemon vert ; suite globale bloquée par dépendance externe `jeedomdaemon` absente (voir §Senior Developer Review).
-  - [x] Gate terrain (box 192.168.1.21) : `deploy → restart → sync` ; vérifier les entités eq583/eq628 sous leurs devices, switches non-`unknown` (readback 12.2), et l'absence d'apparition inattendue des 11 autres `SWITCH_*`. **PASS le 2026-06-21** : voir Completion Notes.
+  - [x] Gate terrain (box 192.0.2.21) : `deploy → restart → sync` ; vérifier les entités eq583/eq628 sous leurs devices, switches non-`unknown` (readback 12.2), et l'absence d'apparition inattendue des 11 autres `SWITCH_*`. **PASS le 2026-06-21** : voir Completion Notes.
 
 ## Dev Notes
 
@@ -105,7 +105,7 @@ Suite à la divergence terrain majeure (§Capture terrain Task 0), les 4 décisi
 - **Prédicat structurel, pas allowlist** : le chemin multi-domaine/multi-switch se déclenche quand les mappers d'un eqLogic renvoient >1 résultat (multi-domaine et/ou multi-switch) — propriété **intrinsèque**, valable partout. L'allowlist `MULTI_DOMAIN_EQ_IDS` (`topology.py:234`) est précisément le genre de « frein » par ID que l'epic suivant devrait retirer → on le **retire dès maintenant** et on migre eq554 dessus (parité testée).
 - **Forward-compat `confidence_policy`** : aujourd'hui global. La story n'introduit **aucune** hypothèse d'unicité globale qui empêcherait une future politique **per-équipement** (cf. AC#13d).
 
-### Capture terrain Task 0 (2026-06-19, box 192.168.1.21) — divergences décisives (factuel, conservé)
+### Capture terrain Task 0 (2026-06-19, box 192.0.2.21) — divergences décisives (factuel, conservé)
 
 Capture read-only `jeedom2ha::getFullTopology()` (aucune mutation HA). Artefact : `_bmad-output/terrain-captures/11-3-topology-eq583-eq628-20260619.json`.
 
@@ -203,7 +203,7 @@ Claude Opus 4.8 (create-story, dev-story Task 0, révision design Option A)
 
 ### Debug Log References
 
-- 2026-06-19 dev-story — Task 0 Pre-flight terrain exécutée : capture read-only `jeedom2ha::getFullTopology()` sur box `192.168.1.21` (SSH+sudo OK, aucune mutation HA). Artefact : `_bmad-output/terrain-captures/11-3-topology-eq583-eq628-20260619.json`. Divergence terrain majeure → HALT/escalade.
+- 2026-06-19 dev-story — Task 0 Pre-flight terrain exécutée : capture read-only `jeedom2ha::getFullTopology()` sur box `192.0.2.21` (SSH+sudo OK, aucune mutation HA). Artefact : `_bmad-output/terrain-captures/11-3-topology-eq583-eq628-20260619.json`. Divergence terrain majeure → HALT/escalade.
 - 2026-06-19 — Escalade résolue : décisions de design **D1–D4 prises (Option A générique)** après analyse du code (`switch.py`, `registry.py`, `topology.py`, `published_scope.py`, `decide_publication.py`, `http_server.py`). Story révisée (ACs, Tasks, Dev Notes) pour une approche **sans couplage par ID**, forward-compat avec l'epic « config par équipement à la Homebridge ». Aucun code produit, aucune mutation HA.
 
 ### Completion Notes List
@@ -212,7 +212,7 @@ Claude Opus 4.8 (create-story, dev-story Task 0, révision design Option A)
 - Dev-story Task 0 exécutée puis **HALT escalade** : la capture terrain contredit l'inventaire curate sur 4 points (generic types `SWITCH_*` ≠ `ENERGY_*` ; eq583 = 3 switches ; regroupement par nom ; 13 eqLogics `SWITCH_*` → surface de régression).
 - **2026-06-19 — Décisions de design prises (Option A « générique franc »).** D1 = reconnaissance `SWITCH_*` **globale** (pas de scope par ID) ; sécurité anti-débordement par **grading de confiance** (`SWITCH_*` pur → `probable`, bloqué sous `sure_only`) + **`published_scope` opérateur** (per-équipement, déjà existant). D2 = regroupement par préfixe de nom documenté. D3 = publier les 3 switches eq583. D4 = ignorer les commandes Rafraîchir/action. **Le gate par ID `MULTI_DOMAIN_EQ_IDS` est retiré** et remplacé par un **prédicat structurel** (eq554 migré, parité testée). Justification structurante : séparer **classification** (générique, code) et **périmètre** (donnée opérateur), pour ne pas freiner le futur epic « config par équipement à la Homebridge » — `published_scope` en est la graine. Story révisée en conséquence (ACs 1/3/4/7/8 réécrits, AC#13 forward-compat ajouté, Tasks 1–5 réalignées, Dev Notes refondues). Tasks 1–5 prêtes à coder ; gate live toujours différée au feu vert utilisateur explicite.
 - **2026-06-21 — bmad-dev-story reprise.** Code/tests terminés pour Tasks 1–5 hors gate terrain : reconnaissance générique `SWITCH_*`, multi-switch structurel, registry sans `MULTI_DOMAIN_EQ_IDS`, migration eq554 par prédicat structurel, discovery/state/command topics par switch logique, streaming `SWITCH_STATE`, golden corpus eq583/eq628 et tests de généricité/non-débordement. Statut résultant : `in-progress` (gate live terrain pending feu vert utilisateur explicite).
-- **2026-06-21 — bmad-code-review.** Review effectuée après suite unit daemon verte (`919 passed`) : aucun finding code Critical/High/Medium retenu. Outcome : **Changes Requested** uniquement parce que l'AC#12 gate terrain (`deploy → restart → sync` sur box `192.168.1.21`) n'a pas été exécuté. Statut résultant : `in-progress`.
+- **2026-06-21 — bmad-code-review.** Review effectuée après suite unit daemon verte (`919 passed`) : aucun finding code Critical/High/Medium retenu. Outcome : **Changes Requested** uniquement parce que l'AC#12 gate terrain (`deploy → restart → sync` sur box `192.0.2.21`) n'a pas été exécuté. Statut résultant : `in-progress`.
 - **2026-06-21 — gate terrain exécuté après feu vert utilisateur.** Déploiement depuis le worktree `projects/jeedom2ha-pe-11.2` via `./scripts/deploy-to-box.sh --cleanup-discovery --restart-daemon` → `Deploy complete.` ; sync OK (`total_eq=284`, `eligible=95`, `published=240`, 319 topics discovery). Preuve MQTT/HA Discovery : eq583 publie 8 entités (`sensor` #5991/#5992/#5993, `binary_sensor` #5986/#5988, `switch` #5987/#6009/#6010) sous device `jeedom2ha_583`; eq628 publie 4 switches (#5977/#5980/#5983/#6004) sous device `jeedom2ha_628`. États retenus non-unknown : eq583 `5991=0`, `5992=12109`, `5993=0`, `5986=ON`, `5988=ON`, switches `6010=OFF`, `6009=OFF`, `5987=OFF`; eq628 switches `6004=ON`, `5980=ON`, `5983=OFF`, `5977=ON`. Contrôle des 11 autres `SWITCH_*` : 9 ne deviennent pas des switches (550 exclu par pièce ; 174/235/207/234/475/206/632/631 restent `binary_sensor`), 580 et 594 sont publiés comme `switch` en confiance `Probable` car `published_scope` global les inclut et la box publie les `probable`; ils étaient déjà présents dans le périmètre opérateur et ne constituent pas une apparition inattendue liée à une allowlist cachée. Statut résultant : `done`.
 
 ### File List
@@ -244,7 +244,7 @@ Claude Opus 4.8 (create-story, dev-story Task 0, révision design Option A)
 - 2026-06-19 — **Décisions D1–D4 prises (Option A générique). Story révisée.** Reconnaissance `SWITCH_*` générique (pas de scope ID), multi-switch structurel, retrait de l'allowlist `MULTI_DOMAIN_EQ_IDS` au profit d'un prédicat structurel (eq554 migré), sécurité par confiance `probable`/`sure_only` + `published_scope` opérateur. AC#13 forward-compat (epic « config par équipement à la Homebridge ») ajouté. Tasks 1–5 réalignées et prêtes à coder. Aucun code produit, aucune mutation HA (gate live différée).
 - 2026-06-21 — bmad-dev-story reprise : implémentation code/tests terminée hors gate terrain ; suite unit daemon verte (`919 passed`) ; story maintenue `in-progress` car AC#12 terrain reste ouvert.
 - 2026-06-21 — bmad-code-review : outcome **Changes Requested** pour gate terrain non exécuté ; aucun finding code bloquant.
-- 2026-06-21 — gate terrain live PASS : deploy/restart/sync sur `192.168.1.21`, preuves HA/MQTT eq583/eq628 et contrôle des 11 autres `SWITCH_*` documentés. Statut `in-progress → done`.
+- 2026-06-21 — gate terrain live PASS : deploy/restart/sync sur `192.0.2.21`, preuves HA/MQTT eq583/eq628 et contrôle des 11 autres `SWITCH_*` documentés. Statut `in-progress → done`.
 
 ## Senior Developer Review (AI)
 
@@ -259,7 +259,7 @@ Codex — 2026-06-21
 ### Findings
 
 - Aucun finding code Critical/High/Medium. Les changements restent alignés avec Option A : pas d'allowlist `eq_id`, classification structurelle, `SWITCH_*` pur en `probable`, identities/topics dérivés des IDs de commandes.
-- Gate terrain exécuté sur `192.168.1.21` : eq583/eq628 publiés et états non-unknown ; aucun des 11 autres `SWITCH_*` n'apparaît de façon inattendue hors gouvernance `published_scope`/`confidence_policy` de la box.
+- Gate terrain exécuté sur `192.0.2.21` : eq583/eq628 publiés et états non-unknown ; aucun des 11 autres `SWITCH_*` n'apparaît de façon inattendue hors gouvernance `published_scope`/`confidence_policy` de la box.
 
 ### Validation
 

@@ -12,7 +12,7 @@ const { pathToFileURL } = require('node:url');
 
 const gateDir = path.join(__dirname, '..', 'e2e', 'gate');
 const gate = (...parts) => pathToFileURL(path.join(gateDir, ...parts)).href;
-const ORIGIN = 'https://domobox.famille-sahut.fr';
+const ORIGIN = 'https://domobox.example.org';
 const PLUGIN_AJAX = `${ORIGIN}/plugins/jeedom2ha/core/ajax/jeedom2ha.ajax.php`;
 
 function witness(json) {

@@ -17,7 +17,7 @@ Cycle actif: Moteur de projection explicable
 
 ## Preuves
 
-- Gate terrain AC7 (2026-07-0x, box 192.168.1.21) : `total_eq=284`, `eligible=95`, `published=240` ; MQTT Discovery confirme `power`/`W`/`measurement` et `energy`/`Wh|kWh`/`total_increasing` sur plusieurs eqLogic (553, 554).
+- Gate terrain AC7 (2026-07-0x, box 192.0.2.21) : `total_eq=284`, `eligible=95`, `published=240` ; MQTT Discovery confirme `power`/`W`/`measurement` et `energy`/`Wh|kWh`/`total_increasing` sur plusieurs eqLogic (553, 554).
 - Limitation constatee sur ce meme gate : verification directe Home Assistant (UI/registry) non prouvee — `homeassistant.local:8123` a repondu mais sans token HA disponible (401), connecteur HA n'exposant pas les entites cibles. MQTT/Jeedom PASS, HA UI non confirme.
 - Suite unitaire daemon complete verte a chaque story (925 -> 939 tests selon les stories), suite cible 13.1-13.4 verte.
 

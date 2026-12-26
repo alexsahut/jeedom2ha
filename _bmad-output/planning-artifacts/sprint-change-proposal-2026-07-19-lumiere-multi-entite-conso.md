@@ -16,7 +16,7 @@ mode: batch
 ## Section 1 — Résumé du problème
 
 **Déclencheur.** Pendant le walkthrough de la story 16.8 (surface de navigation pièce/équipement),
-la lumière **actionnable** « chambre parents » (eq 457, box 192.168.1.21) remonte
+la lumière **actionnable** « chambre parents » (eq 457, box 192.0.2.21) remonte
 `Ne sera pas publié` dans la colonne diagnostic. L'équipement porte simultanément des
 commandes `LIGHT_ON/OFF/SLIDER/STATE` **et** `POWER/CONSUMPTION` sur le même eqLogic.
 
@@ -70,7 +70,7 @@ exposent la mesure comme entités `sensor` séparées, regroupées via `identifi
   - `registry` multi-entité — cas primaire `light` + secondaires sensor ; non-régression switch.
   - **Golden corpus** (`expected_sync_snapshot.json`) — réalignement des eqLogic light+conso
     (dont eq 457) : de skippé → light + sensor(s).
-  - Gate terrain box 192.168.1.21 (eq 457) : light + sensors W/kWh sous device commun.
+  - Gate terrain box 192.0.2.21 (eq 457) : light + sensors W/kWh sous device commun.
 
 ### Impact technique
 1. `light.py` — scinder `_ANTI_LIGHT_GENERIC_TYPES` : retirer `POWER`, `CONSUMPTION`,
@@ -118,7 +118,7 @@ Acceptance Criteria (brouillon) :
 - AC4: non-régression multi-entité switch (Epic 11) et garde-fous faux positifs light
        (name-heuristics, eq.generic_type, color-only, orphan-state, dédup).
 - AC5: dépublication domain-aware — nettoie tous les topics secondaires (hérité 11.1.bis/11.2).
-- AC6: golden corpus réaligné ; gate terrain box 192.168.1.21 (eq 457) : light + W + kWh visibles.
+- AC6: golden corpus réaligné ; gate terrain box 192.0.2.21 (eq 457) : light + W + kWh visibles.
 
 Rationale: corrige un faux positif qui skippe des lumières pilotables réelles et aligne le
 comportement light sur le multi-entité switch déjà livré.
@@ -152,7 +152,7 @@ placement epic ; puis implémentation standard).
 - **PO/SM (clawcode)** : entériner placement (11.4 vs pe-epic-19), enregistrer la story dans
   `sprint-status.yaml`, mettre à jour architecture/epics.
 - **Dev (clawcode, BMAD)** : `create-story → dev-story → code-review` sur la story corrective.
-- **Gate terrain** : rejouer sur box 192.168.1.21 (eq 457) avec preuves consignées.
+- **Gate terrain** : rejouer sur box 192.0.2.21 (eq 457) avec preuves consignées.
 
 **Critères de succès** : eq 457 publie `light` + `sensor` W + `sensor` kWh sous device commun ;
 non-régression switch multi-entité ; golden réaligné ; 0 régression suite unitaire ; diagnostic

@@ -6304,7 +6304,7 @@
               "retained": true
             }
           ],
-          "name": "Thermostat chambre Arthur",
+          "name": "Thermostat chambre Nord",
           "object_name": "Chambre",
           "perimetre": "inclus",
           "pipeline_step_visible": 5,
@@ -12788,7 +12788,7 @@
               "retained": true
             }
           ],
-          "name": "Thermostat chambre Arthur",
+          "name": "Thermostat chambre Nord",
           "object_name": "Chambre",
           "perimetre": "inclus",
           "pipeline_step_visible": 5,
@@ -14204,7 +14204,7 @@
         },
         "confidence": "sure",
         "ha_entity_type": "climate",
-        "ha_name": "Thermostat chambre Arthur",
+        "ha_name": "Thermostat chambre Nord",
         "ha_unique_id": "jeedom2ha_eq_11002",
         "jeedom_eq_id": 11002,
         "pipeline_step_reached": 5,
@@ -18066,7 +18066,7 @@
             "eq_id": 11002,
             "has_pending_home_assistant_changes": false,
             "is_exception": false,
-            "name": "Thermostat chambre Arthur",
+            "name": "Thermostat chambre Nord",
             "object_id": 2
           },
           {

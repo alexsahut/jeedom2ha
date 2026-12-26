@@ -37,7 +37,7 @@ La couverture exhaustive des steps 3, 4 et des échecs step 5 n'est plus requise
 ## 6. Base probatoire terrain
 
 - Commit terrain déployé : `a372e3a` (`fix(pe-epic-5): figer le lot terrain I7`)
-- Box réelle : `192.168.1.21`
+- Box réelle : `192.0.2.21`
 - Script utilisé : `scripts/deploy-to-box.sh`
 - Date du run : `2026-04-19`
 - Validation finale Alexandre : `oui`

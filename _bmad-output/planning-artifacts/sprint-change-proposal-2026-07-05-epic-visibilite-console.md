@@ -64,7 +64,7 @@ eq67 (découvert uniquement en gate terrain, cf. retro epic 14). Lecture seule.
 
 ### Gates epic-level pe-epic-15
 - le workflow BMAD reste strict : `create-story -> dev-story -> code-review` pour chaque story, avec gate
-  terrain sur box réelle (192.168.1.21) avant clôture, cohérent avec la pratique des epics 11-14 ;
+  terrain sur box réelle (192.0.2.21) avant clôture, cohérent avec la pratique des epics 11-14 ;
 - aucune story de cet epic ne modifie le comportement de mapping, de validation ou de publication existant :
   lecture seule des métadonnées de diagnostic ;
 - si une story nécessite d'ajouter un champ au payload diagnostic daemon (state_class, statut streaming, famille

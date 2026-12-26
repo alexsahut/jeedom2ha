@@ -1,6 +1,6 @@
 # Story 19-4 — mesure terrain (lecture seule), 2026-09-29
 
-Box 192.168.1.21, tête `5b14243`. Captures via `scripts/parity-snapshot.sh capture`
+Box 192.0.2.21, tête `5b14243`. Captures via `scripts/parity-snapshot.sh capture`
 (before) + `GET /system/published_scope` + `GET /system/diagnostics`, aucune écriture.
 Fichiers bruts (pas de secret, pas de valeur capteur) :
 `/tmp/jeedom2ha-19-4-mesure.json`, `/tmp/jeedom2ha-19-4-scope.json`,
@@ -90,7 +90,7 @@ supplémentaire pour l'ajouter aux AC de 19-4 si on veut un jour mesurer B.
 
 ## Rejeu avant fusion (29/09 soir, tête `118fe35`)
 
-Box 192.168.1.21, lecture seule stricte : `scripts/parity-snapshot.sh capture`
+Box 192.0.2.21, lecture seule stricte : `scripts/parity-snapshot.sh capture`
 (`/tmp/jeedom2ha-19-4-mesure-A2.json`, capturé 2026-09-29T18:19:38Z) +
 `GET /system/published_scope` (inclus dans le même relevé). Aucune écriture,
 aucun `/action/*`, aucun redémarrage.

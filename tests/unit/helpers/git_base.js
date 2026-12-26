@@ -34,6 +34,39 @@ function fileAtBase(file) {
  * Commentaire seul : aucune règle d'état n'est touchée. Voir test_jeedom_traducteur_marqueurs. */
 const ALLOWED_REMOVED = new Set(['-   * @returns {{kind: string, code: string}|null}']);
 
-const removedLines = (diff) => diff.split('\n').filter((l) => l.startsWith('-') && !l.startsWith('---') && !ALLOWED_REMOVED.has(l));
+/* Données de la maison (décision d'Alexandre du 25/12/2026) : une ligne retirée est admise SEULEMENT si sa version neutralisée
+ * figure, à l'identique, dans les lignes ajoutées du même fichier. Règle unique, commune à toutes les gardes. Les motifs sont
+ * assemblés par morceaux : le dépôt public ne doit pas les porter en clair (voir tests/test_donnees_neutres.py). */
+const NEUTRAL = [
+  [['192.', '168.', '1.'], '192.0.2.'], [['Art', 'hur'], 'Nord'], [['Mar', 'gaux'], 'Sud'], [['Mel', 'anie'], 'Ouest'],
+  [['M\u00e9l', 'anie'], 'Ouest'], [['M\\u00e9l', 'anie'], 'Ouest'], [['Parc', 'ieux'], 'Commune'],
+  [['famille-', 'sahut', '.fr'], 'example.org'], [['/Users/', 'alexandre'], '/Users/dev'], [['asa', 'hut'], 'dev'],
+].map(([parts, to]) => [parts.join(''), to]);
+/* Seule autre réécriture admise (accord de ClaudeBox du 25/12/2026) : l'origine du gate passe dans l'environnement. Une ligne
+ * exacte, dans ces deux fichiers seulement, remplacée par une ligne exacte. */
+const ORIGIN_FILES = new Set(['tests/e2e/gate/run-gate.mjs', 'tests/e2e/gate/page-load-request-inventory.mjs']);
+const ORIGIN_BEFORE = "const ORIGIN = 'https://domobox.example.org';"; // version neutralisée de la ligne retirée
+const ORIGIN_AFTER = "const ORIGIN = process.env.JEEDOM2HA_GATE_ORIGIN || 'https://domobox.example.org';";
+const neutralize = (text) => NEUTRAL.reduce((t, [from, to]) => t.split(from).join(to), text);
 
-module.exports = { diffAgainstBase, fileAtBase, removedLines, BASES, ALLOWED_REMOVED };
+/** Diff sans les lignes retirées dont la version neutralisée est ajoutée dans le même fichier (une ligne ajoutée n'en admet qu'une). */
+function withoutNeutralized(diff) {
+  return diff.split(/^(?=diff --git )/m).map((part) => {
+    const lines = part.split('\n');
+    const file = (/^\+\+\+ b\/(.+)$/m.exec(part) || [])[1];
+    const added = lines.filter((l) => l.startsWith('+') && !l.startsWith('+++')).map((l) => l.slice(1));
+    return lines.filter((l) => {
+      if (!l.startsWith('-') || l.startsWith('---')) return true;
+      const neutral = neutralize(l.slice(1));
+      const expected = ORIGIN_FILES.has(file) && neutral === ORIGIN_BEFORE ? ORIGIN_AFTER : neutral;
+      const at = neutral === l.slice(1) ? -1 : added.indexOf(expected);
+      if (at === -1) return true;
+      added.splice(at, 1);
+      return false;
+    }).join('\n');
+  }).join('');
+}
+
+const removedLines = (diff) => withoutNeutralized(diff).split('\n').filter((l) => l.startsWith('-') && !l.startsWith('---') && !ALLOWED_REMOVED.has(l));
+
+module.exports = { diffAgainstBase, fileAtBase, removedLines, neutralize, withoutNeutralized, BASES, ALLOWED_REMOVED };

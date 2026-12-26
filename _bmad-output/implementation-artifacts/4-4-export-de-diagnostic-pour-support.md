@@ -546,7 +546,7 @@ claude-sonnet-4-6
 - **Task 3** : HTML ajouté dans `desktop/php/jeedom2ha.php` après `div_bridgeStatus`. Handler JS ajouté dans le bloc `$(function(){})` de `desktop/js/jeedom2ha.js`. Aucun JS inline dans le fichier PHP. Nom de fichier généré dynamiquement via `new Date().toISOString().slice(0,10)`.
 - **Task 4** : 11 nouveaux tests Python créés dans `test_diagnostic_export.py` — tous passent (11/11). Suite complète : 85/85 passent, aucune régression.
 - **Task 5** : Vérification statique complète du PHP — allowlist validée, aucun secret injectable, mode pseudo conforme AC3, summary par `status_code` AC1, erreur daemon AC5, cas empty AC6, nom fichier AC4.
-- **Recette terrain 2026-03-20** : validation sur box `192.168.1.21` — 2 bugs découverts et corrigés :
+- **Recette terrain 2026-03-20** : validation sur box `192.0.2.21` — 2 bugs découverts et corrigés :
   1. **JS** : `anchor.click()` sans `appendChild`/`removeChild` — le routeur SPA Jeedom interceptait le clic sur l'ancre injectée dans le DOM via event delegation, déclenchant une requête AJAX sur la blob URL.
   2. **PHP** : `cmd_name` non pseudonymisé — `foreach ($eq[$key] ?? [] as &$cmd)` ne propageait pas les modifications (évaluation rvalue du `?? []`) → remplacé par rebuild explicite via `$rebuilt`. Tous les cas AC1–AC6 validés terrain (AC6 couvert statique + tests unitaires).
 

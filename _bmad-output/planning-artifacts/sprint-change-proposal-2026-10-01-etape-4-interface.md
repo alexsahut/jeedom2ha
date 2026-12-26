@@ -58,8 +58,8 @@ Ordre de dépendance obligatoire : `20-0` → `20-1` → (`20-2`, `20-4` en para
 3. **Équipements sans pièce** : regroupés sous une pseudo-pièce « Sans pièce », en fin de liste (story 20-1).
 4. **Commandes non couvertes** : visibles, grisées, jamais comptées bloquantes, sans bascule d'affichage (story 20-1).
 5. **Chargement du diagnostic** : à l'ouverture de la pièce. AC5 de 16-8 est amendé en ce sens ; 20-1 garde ce comportement.
-6. **Playwright et Chromium** : GO d'Alex. Installés par clawcode sous l'utilisateur `asahut` de la VM openclaw, dans `/home/asahut/.openclaw/tools/jeedom2ha-gate` (navigateurs dans `~/.cache/ms-playwright`), sans `sudo` ni dépendance système.
-7. **Identifiants du compte dédié `clawcode`** (créé par Alex le 2026-10-01) : fichier `/home/asahut/.config/jeedom2ha-gate/jeedom.env` sur la VM openclaw (dossier en 700, fichier en 600, clés `JEEDOM_USER` et `JEEDOM_PASSWORD`), déposé par Alex lui-même. Le pré-flight ne vérifie que sa présence et ses droits ; le gate le lit à l'exécution sans jamais en afficher le contenu (AC4 de 20-0).
+6. **Playwright et Chromium** : GO d'Alex. Installés par clawcode sous l'utilisateur `dev` de la VM openclaw, dans `/home/dev/.openclaw/tools/jeedom2ha-gate` (navigateurs dans `~/.cache/ms-playwright`), sans `sudo` ni dépendance système.
+7. **Identifiants du compte dédié `clawcode`** (créé par Alex le 2026-10-01) : fichier `/home/dev/.config/jeedom2ha-gate/jeedom.env` sur la VM openclaw (dossier en 700, fichier en 600, clés `JEEDOM_USER` et `JEEDOM_PASSWORD`), déposé par Alex lui-même. Le pré-flight ne vérifie que sa présence et ses droits ; le gate le lit à l'exécution sans jamais en afficher le contenu (AC4 de 20-0).
 
 Point à confirmer par Alex : les actions du plugin exigent un compte administrateur (`isConnect('admin')` dans `core/ajax/jeedom2ha.ajax.php` et `desktop/php/jeedom2ha.php`). Le compte `clawcode` doit donc être administrateur. Il n'isole alors rien : la protection repose entièrement sur l'interception de la story 20-0.
 
