@@ -129,6 +129,19 @@ Si le téléchargement échoue, la fenêtre peut quand même afficher « Sauvega
 
 ---
 
+## Désinstaller
+
+Suivez cet ordre : le plugin ne retire rien de Home Assistant quand vous le désinstallez.
+
+1. **Retirez d'abord tout de Home Assistant.** Le plugin et son démon doivent être actifs, et MQTT connecté. Sur la page du plugin, ouvrez le menu **« ⋯ »**, choisissez **« Supprimer tout de Home Assistant… »**, puis confirmez. Les équipements et les scénarios publiés sont retirés. Leur historique, les tableaux de bord et les automatisations qui les utilisent seront touchés.
+   Si vous avez coché **« Publier la santé de Jeedom »**, décochez aussi cette case dans la configuration du plugin et enregistrez : l'action précédente ne retire pas l'appareil « Santé de Jeedom ».
+2. **Désinstallez ensuite le plugin** dans Jeedom, depuis **Plugins → Gestion des plugins → jeedom2ha**.
+3. **Supprimez enfin l'appareil du pont**, qui reste dans Home Assistant : ouvrez **Paramètres › Appareils et services › MQTT**, puis supprimez l'appareil **« Jeedom (jeedom2ha) »**.
+
+> **Sans l'étape 1**, les entités restent dans Home Assistant, indisponibles. **Désactiver le plugin ne suffit pas** : une simple désactivation ne supprime rien dans Home Assistant.
+
+---
+
 ## Ce qui n'est pas nécessaire
 
 - **Docker** : il sert uniquement d'outil de démonstration pour le développement. Il n'est pas requis pour une installation réelle.

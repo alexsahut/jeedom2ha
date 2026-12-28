@@ -119,6 +119,8 @@ Le détail des règles (priorités entre états, catégories de commande, chiffr
 2. Activez le plugin : l'installation des dépendances se lance d'elle-même. Attendez qu'elle soit terminée (suivie dans le journal `jeedom2ha_packages`).
 3. Ouvrez la page du plugin : le [guide de démarrage](#le-guide-de-démarrage) vous accompagne jusqu'à la première publication.
 
+Pour retirer le plugin, suivez l'ordre indiqué dans [Désinstaller](installation-github.md#désinstaller) : Home Assistant d'abord, Jeedom ensuite.
+
 ---
 
 ## Les écrans

@@ -119,6 +119,8 @@ The details of the rules (priority between states, command categories, figures) 
 2. Enable the plugin: the installation of the dependencies starts by itself. Wait until it is finished (followed in the `jeedom2ha_packages` log).
 3. Open the plugin page: the [start guide](#-le-guide-de-démarrage--the-start-guide) takes you through to the first publication.
 
+To remove the plugin, follow the order given in [Uninstalling](installation-github.md#uninstalling): Home Assistant first, then Jeedom.
+
 ---
 
 ## The screens

@@ -131,6 +131,19 @@ If the download fails, the window may still display « Sauvegarde réussie » (S
 
 ---
 
+## Uninstalling
+
+Follow this order: the plugin removes nothing from Home Assistant when you uninstall it.
+
+1. **First, remove everything from Home Assistant.** The plugin and its daemon must be active, and MQTT connected. On the plugin page, open the **« ⋯ »** menu, choose **« Supprimer tout de Home Assistant… »** (Delete everything from Home Assistant…), then confirm. The published devices and scenarios are removed. Their history, and the dashboards and automations that use them, will be affected.
+   If you ticked **« Publier la santé de Jeedom »** (Publish Jeedom health), also untick this box in the plugin configuration and save: the previous action does not remove the « Santé de Jeedom » (Jeedom health) device.
+2. **Then uninstall the plugin** in Jeedom, from **Plugins → Gestion des plugins → jeedom2ha** (Plugins → Plugin management → jeedom2ha).
+3. **Finally, delete the bridge device**, which remains in Home Assistant: open **Paramètres › Appareils et services › MQTT** (Settings › Devices & services › MQTT), then delete the device **« Jeedom (jeedom2ha) »**.
+
+> **Without step 1**, the entities remain in Home Assistant, unavailable. **Disabling the plugin is not enough**: simply disabling it removes nothing from Home Assistant.
+
+---
+
 ## What is not needed
 
 - **Docker**: it is only used as a demonstration tool for development. It is not required for a real installation.
