@@ -17,6 +17,8 @@ const gateDir = path.join(root, 'tests', 'e2e', 'gate');
 const gate = (...parts) => pathToFileURL(path.join(gateDir, ...parts)).href;
 const registry = JSON.parse(fs.readFileSync(path.join(root, 'tests/fixtures/story_25_4_gate_assertions.json'), 'utf8'));
 
+const { withoutNeutralized } = require('./helpers/git_base');
+
 function diffAgainstMain(file) {
   for (const base of ['main', 'origin/main']) {
     try {
@@ -60,7 +62,7 @@ test('25.4 gate — la politique et le lanceur ne perdent aucune ligne ; aucune 
   for (const file of ['tests/e2e/gate/lib/policy.mjs', 'tests/e2e/gate/run-gate.mjs', 'tests/e2e/gate/lib/interceptor.mjs', 'tests/e2e/gate/lib/simulate.mjs']) {
     // Story 25.8 : `saveRoomExclusion` (écriture simulée déclarée) est ajoutée par AJOUT ; aucune ligne existante n’est retirée.
     const diff = diffAgainstMain(file);
-    if (diff !== null) assert.deepEqual(diff.split('\n').filter((l) => l.startsWith('-') && !l.startsWith('---')), [], file + ' : aucune ligne retirée ou modifiée');
+    if (diff !== null) assert.deepEqual(withoutNeutralized(diff).split('\n').filter((l) => l.startsWith('-') && !l.startsWith('---')), [], file + ' : aucune ligne retirée ou modifiée');
   }
   const policy = await import(gate('lib', 'policy.mjs'));
   const plugin = policy.ALLOWED_READS.find((entry) => entry.pathname === '/plugins/jeedom2ha/core/ajax/jeedom2ha.ajax.php');
@@ -97,7 +99,7 @@ test('25.4 gate — le relevé de chargement garde le chargement par défaut inc
   assert.match(source, /lien-profond|j2ha-vue=/);
   const diff = diffAgainstMain('tests/e2e/gate/page-load-request-inventory.mjs');
   if (diff !== null) {
-    const removed = diff.split('\n').filter((l) => l.startsWith('-') && !l.startsWith('---'));
+    const removed = withoutNeutralized(diff).split('\n').filter((l) => l.startsWith('-') && !l.startsWith('---'));
     assert.deepEqual(removed, [], 'le relevé n’est qu’étendu');
   }
   const reads = source.match(/actions: \[([\s\S]*?)\]/)[1].match(/'[A-Za-z]+'/g).map((s) => s.slice(1, -1));

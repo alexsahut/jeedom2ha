@@ -67,7 +67,7 @@ test('config : .env dans le dépôt refusé, hors dépôt accepté', async () =>
 test('CC-48 : fuites détectées sans citer de valeur', async () => {
   const s = await load('lib/safety.mjs');
   assert.deepEqual(s.findLeaks('Lumière Salon — Publié — 4.6.1'), []);
-  assert.deepEqual(s.findLeaks('broker 192.168.1.10'), ['adresse-ip']);
+  assert.deepEqual(s.findLeaks('broker 192.0.2.10'), ['adresse-ip']);
   assert.ok(s.findLeaks('http://demo-jeedom.invalid/x').includes('url'));
   assert.ok(s.findLeaks('maison.lan').includes('nom-hote-local'));
   assert.ok(s.findLeaks('clé 0123456789abcdef0123456789abcdef').includes('jeton-long'));

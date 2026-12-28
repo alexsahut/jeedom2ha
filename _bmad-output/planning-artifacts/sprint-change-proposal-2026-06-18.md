@@ -217,7 +217,7 @@ NEW :
 L'utilisateur dispose dans HA des équipements énergie/routage solaire de Jeedom, projetés en lecture seule via le pipeline existant. Priorité : P1 MSunPV/RouteurSolaire (eq553, le « cerveau » du routage), P2 chauffe-eau (eq554). Aucun type HA nouveau : `sensor`/`binary_sensor`/`button`/`switch` sont déjà ouverts. Source d'inventaire : `backlog-icebox.md §3`.
 
 ### Story 11.1 — MSunPV / RouteurSolaire : sensors lecture seule
-(livrée — multi-sensor eq553, 65 capteurs, gate terrain PASS box 192.168.1.21 ; Fix A éligibilité sans generic_type ; voir record `11-1-...md`)
+(livrée — multi-sensor eq553, 65 capteurs, gate terrain PASS box 192.0.2.21 ; Fix A éligibilité sans generic_type ; voir record `11-1-...md`)
 
 ### Story 11.1.bis — Multi-sensor lifecycle : dépublication exhaustive des sensors secondaires
 (livrée — anti-ghosts HA, nettoyage des topics secondaires à la dépublication ; voir SCP 2026-06-17)

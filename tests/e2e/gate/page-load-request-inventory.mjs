@@ -17,7 +17,7 @@
  * NE PAS EXÉCUTER sans relecture de ClaudeBox au préalable (règle de l'unité 20-0).
  *
  * Résolution de Playwright : installé hors du dépôt, dans le dossier outils
- * (JEEDOM2HA_GATE_TOOLS, par défaut /home/asahut/.openclaw/tools/jeedom2ha-gate). En
+ * (JEEDOM2HA_GATE_TOOLS, par défaut /home/dev/.openclaw/tools/jeedom2ha-gate). En
  * ESM, Node ignore NODE_PATH : le module est donc chargé par createRequire(), ancré sur
  * le package.json de ce dossier (vérifié sur Node 22 et Playwright 1.63.0, qui fournit
  * context.routeWebSocket).
@@ -29,8 +29,9 @@
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { statSync, readFileSync } from 'node:fs';
+import { requireGateEnv, requireGateOrigin } from './lib/gate-env.mjs';
 
-const GATE_TOOLS_DIR = process.env.JEEDOM2HA_GATE_TOOLS || '/home/asahut/.openclaw/tools/jeedom2ha-gate';
+const GATE_TOOLS_DIR = process.env.JEEDOM2HA_GATE_TOOLS || '/home/dev/.openclaw/tools/jeedom2ha-gate';
 
 function loadPlaywright() {
   const toolsPackageJson = path.join(GATE_TOOLS_DIR, 'package.json');
@@ -46,13 +47,16 @@ function loadPlaywright() {
 
 let chromium;
 try {
+  requireGateOrigin();
+  for (const name of ['JEEDOM2HA_GATE_TOOLS', 'JEEDOM2HA_GATE_CREDENTIALS']) requireGateEnv(name);
   ({ chromium } = loadPlaywright());
 } catch (err) {
   console.error(err.message);
   process.exit(1);
 }
 
-const ORIGIN = 'https://domobox.famille-sahut.fr';
+// Défaut neutre, jamais contacté : l'outil s'arrête si la variable manque ou n'est pas une origine https exacte.
+const ORIGIN = process.env.JEEDOM2HA_GATE_ORIGIN || 'https://domobox.example.org';
 const LOGIN_PAGE_PATH = '/index.php';
 const PLUGIN_PAGE_PATH = '/index.php';
 const PLUGIN_PAGE_QUERY = { v: 'd', m: 'jeedom2ha', p: 'jeedom2ha' };
@@ -68,7 +72,7 @@ const REQUIRED_CRED_KEYS = ['JEEDOM_USER', 'JEEDOM_PASSWORD'];
 
 function loadCredentials() {
   const credPath = process.env.JEEDOM2HA_GATE_CREDENTIALS
-    || '/home/asahut/.config/jeedom2ha-gate/jeedom.env';
+    || '/home/dev/.config/jeedom2ha-gate/jeedom.env';
 
   let stat;
   try {

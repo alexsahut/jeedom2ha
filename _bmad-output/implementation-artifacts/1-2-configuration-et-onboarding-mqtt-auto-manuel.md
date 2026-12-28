@@ -243,7 +243,7 @@ La page `plugin_info/configuration.php` est chargée dans une modale admin Jeedo
   <div class="form-group">
     <label class="col-sm-3 control-label">Host MQTT</label>
     <div class="col-sm-9">
-      <input type="text" class="form-control configKey" data-l1key="mqttHost" placeholder="ex: 192.168.1.10"/>
+      <input type="text" class="form-control configKey" data-l1key="mqttHost" placeholder="ex: 192.0.2.10"/>
     </div>
   </div>
   <div class="form-group">

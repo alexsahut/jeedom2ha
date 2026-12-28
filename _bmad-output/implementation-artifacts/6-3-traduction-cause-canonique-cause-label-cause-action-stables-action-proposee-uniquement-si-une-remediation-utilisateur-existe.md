@@ -372,7 +372,7 @@ Le handler HTTP consomme la sortie de cette fonction sans la modifier — il ne 
 - [x] Test existant validant le faux CTA step_4 corrigé (`cause_action = null` attendu) _(test_resolve_cause_ux_ambiguous_step_4)_
 - [x] Suite de tests story 6.3 créée — tous les cas verts _(resources/daemon/tests/unit/test_story_6_3_honest_cause_mapping.py)_
 - [x] Corpus de non-régression global passe _(1105 pytest + 198 node PASS post-corrections review)_
-- [x] Gate terrain "no faux CTA" documenté dans Completion Notes avec date, eq_id et verdict PASS _(2026-04-22, box 192.168.1.21, cas step 2/3/4)_
+- [x] Gate terrain "no faux CTA" documenté dans Completion Notes avec date, eq_id et verdict PASS _(2026-04-22, box 192.0.2.21, cas step 2/3/4)_
 - [x] Code review — M1/M2/L1/L2/L4/L5 corrigés ; **M3 déclassé en follow-up non bloquant** (voir Review Follow-ups)
 - [x] Story 6.2 reste `in-progress` — non close _(cf. sprint-status.yaml)_
 
@@ -389,7 +389,7 @@ Claude Sonnet 4.6
 ### Completion Notes List
 
 **Gate terrain "no faux CTA" — 2026-04-22**
-- Environnement : box Jeedom réelle 192.168.1.21, daemon port 55080, post-sync 30/278 publiés
+- Environnement : box Jeedom réelle 192.0.2.21, daemon port 55080, post-sync 30/278 publiés
 - Déploiement : `./scripts/deploy-to-box.sh --cleanup-discovery --restart-daemon` → `Deploy complete.`
 - **Cas step 2** : eq_id=587 `Iphone Alex`, reason_code=`no_supported_generic_type`
   - cause_label=`"Types génériques Jeedom hors périmètre du cycle courant"` — lisible, no V1

@@ -53,7 +53,7 @@ Current `jeedom2ha` published scope used for delta evaluation:
 ### 1. `light`
 
 - Coverage reading: already strongly aligned.
-- Representative examples: `buffet ikea`, `lampadaire ikea`, `Chevet Arthur`, `lampe bureau`, `Spots salon`, `Spots cuisine`, `Neons`, `Halogene`, `spots haie`, `Leds`, `veilleuse`.
+- Representative examples: `buffet ikea`, `lampadaire ikea`, `Chevet Nord`, `lampe bureau`, `Spots salon`, `Spots cuisine`, `Neons`, `Halogene`, `spots haie`, `Leds`, `veilleuse`.
 - Confidence: high.
 
 ### 2. `cover`
@@ -81,7 +81,7 @@ Current `jeedom2ha` published scope used for delta evaluation:
 ### 5. `binary_sensor`
 
 - Coverage reading: strongly aligned for openings and binary states.
-- Representative examples: `Fenêtre Arthur`, `Fenêtre Margaux`, `baie gauche/droite cuisine`, `baie gauche/droite salon`, `Porte bureau`, `porte cuisine`, `Porte entrée`, `Porte vers garage`, `Alerte vent`.
+- Representative examples: `Fenêtre Nord`, `Fenêtre Sud`, `baie gauche/droite cuisine`, `baie gauche/droite salon`, `Porte bureau`, `porte cuisine`, `Porte entrée`, `Porte vers garage`, `Alerte vent`.
 - Confidence: high.
 
 ## Families Still Outside Scope Or Not Yet Equivalent
@@ -89,7 +89,7 @@ Current `jeedom2ha` published scope used for delta evaluation:
 ### 1. Thermostats / heating
 
 - Observed Homebridge family: several thermostats are already published.
-- Representative examples: `Thermostat chambre Arthur`, `Thermostat chambre Margaux`, `Thermostat chambre parent`, `Thermostat Galerie`, `Thermostat RDC`, `Thermostat SDB`, `Thermostat SPA`.
+- Representative examples: `Thermostat chambre Nord`, `Thermostat chambre Sud`, `Thermostat chambre parent`, `Thermostat Galerie`, `Thermostat RDC`, `Thermostat SDB`, `Thermostat SPA`.
 - Delta reading: outside current repo scope if the scope remains limited to `light`, `cover`, `switch`, `sensor`, `binary_sensor`, `button`.
 - Best probable HA target: `climate`.
 - Confidence: high.
@@ -134,7 +134,7 @@ Current `jeedom2ha` published scope used for delta evaluation:
 ## Ambiguous Or Sensitive Zones
 
 - `Portail`: likely `cover`, but the right HA projection depends on modeling authority between business virtuals and source devices.
-- `Présence`, `Présence Alex`, `Présence Arthur`, `Présence Margaux`, `Présence Melanie`: technically close to `binary_sensor`, but sensitive enough that they should not be opened cosmetically without product intent.
+- `Présence`, `Présence Alex`, `Présence Nord`, `Présence Sud`, `Présence Ouest`: technically close to `binary_sensor`, but sensitive enough that they should not be opened cosmetically without product intent.
 - `Passerelle Enphase / Solaire disponible` and `Chauffe-eau / Routage reel`: Homebridge apparently publishes these in a form that can resemble read-only outlets; on the HA side the natural landing may be `sensor` or `switch` depending on product intent.
 - Several historical Homebridge virtuals changed during the late-May cleanup, so family-level language is safer than hard equipment cardinalities for planning artifacts.
 

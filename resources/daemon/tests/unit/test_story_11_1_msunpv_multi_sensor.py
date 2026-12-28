@@ -28,7 +28,7 @@ from transport.http_server import create_app
 _SECRET = "test-secret-story-11-1"
 
 # Inventaire MSunPV eq553 — backlog-icebox §3.1.
-# Terrain réel (box 192.168.1.21) : AUCUNE commande ne porte de generic_type.
+# Terrain réel (box 192.0.2.21) : AUCUNE commande ne porte de generic_type.
 # Le device_class est inféré honnêtement depuis l'unité Jeedom (W->power, Wh->energy).
 # Garder ce jeu fidèle au terrain est volontaire : un fixture avec generic_type="POWER"
 # masquait le gate d'éligibilité (assess_eligibility) qui rejetait eq553 en prod.

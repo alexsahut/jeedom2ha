@@ -418,8 +418,8 @@ export LOCAL_SECRET="$(php -r 'require_once getenv("JEEDOM_ROOT") . "/core/php/c
 
 Sur la machine locale (Mac) :
 ```sh
-export REPO="/Users/alexandre/Dev/jeedom/plugins/jeedom2ha"
-export DEST="asahut@192.168.1.21:/home/asahut/jeedom2ha/"
+export REPO="/Users/dev/Dev/jeedom/plugins/jeedom2ha"
+export DEST="dev@192.0.2.21:/home/dev/jeedom2ha/"
 rsync -az --delete --delete-after --prune-empty-dirs \
   --filter="merge ${REPO}/.rsync-plugin-deploy.filter" \
   "${REPO}/" "${DEST}"
@@ -428,7 +428,7 @@ rsync -az --delete --delete-after --prune-empty-dirs \
 Sur la box (root) :
 ```sh
 rsync -a --delete --exclude 'data/' \
-  /home/asahut/jeedom2ha/ /var/www/html/plugins/jeedom2ha/ && \
+  /home/dev/jeedom2ha/ /var/www/html/plugins/jeedom2ha/ && \
 chown -R www-data:www-data /var/www/html/plugins/jeedom2ha && \
 find /var/www/html/plugins/jeedom2ha -type d -exec chmod 755 {} \; && \
 find /var/www/html/plugins/jeedom2ha -type f -exec chmod 644 {} \; && \
@@ -587,7 +587,7 @@ claude-opus-4-6 (dev-story implementation, 2026-03-17)
 - **Fond jaune/gris/rouge stabilisé** : ajout de `!important` sur `background` du TR et TD du panneau de détail pour résister aux overrides CSS Jeedom/Bootstrap au hover.
 - **Couleur neutre sur commandes non couvertes** : `color:#333` sur les `<li>` de `unmatched_commands` — aucun rouge parasite.
 - **Tests** : 4 nouveaux tests ajoutés (31/31 passent), lint flake8 propre.
-- **Gap terrain** : box Jeedom (192.168.1.21) toujours inaccessible — Task 4 (déploiement rsync + smoke tests UI) reste à exécuter.
+- **Gap terrain** : box Jeedom (192.0.2.21) toujours inaccessible — Task 4 (déploiement rsync + smoke tests UI) reste à exécuter.
 
 **Correctif post-code-review rowspan (2026-03-17) :**
 
@@ -600,7 +600,7 @@ claude-opus-4-6 (dev-story implementation, 2026-03-17)
 - **Backend** (`http_server.py`) : `_DIAGNOSTIC_MESSAGES` dict + helper `_get_diagnostic_enrichment()` + enrichissement du handler `_handle_system_diagnostics` avec `detail`, `remediation`, `v1_limitation`, `unmatched_commands` selon la doctrine des causes (v1_limitation=True pour no_mapping/no_supported_generic_type, fields vides pour "Publié").
 - **Frontend** (`jeedom2ha.js`) : accordéon jQuery sur lignes non-publiées — un seul ouvert à la fois, chevron animé, couleurs conformes (gris=V1/exclu, jaune=action requise, rouge=panne infra), lien "Configurer dans Jeedom" uniquement pour les cas actionnables, re-bind après filtre de recherche.
 - **Tests** (`test_diagnostic_endpoint.py`) : 7 nouveaux tests (no_commands, no_mapping, no_supported_generic_type, ambiguous, excluded, unmatched_commands, published_empty) — 27/27 passent, lint flake8 propre.
-- **Gap terrain** : box Jeedom inaccessible (192.168.1.21 hors réseau) — Task 4 (déploiement rsync + smoke tests UI) reste à exécuter. La logique backend est couverte par tests unitaires.
+- **Gap terrain** : box Jeedom inaccessible (192.0.2.21 hors réseau) — Task 4 (déploiement rsync + smoke tests UI) reste à exécuter. La logique backend est couverte par tests unitaires.
 
 ### File List
 - `_bmad-output/implementation-artifacts/4-2-diagnostic-detaille-et-suggestions-de-remediation.md`

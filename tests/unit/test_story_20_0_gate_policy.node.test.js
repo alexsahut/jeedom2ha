@@ -19,7 +19,7 @@ async function loadPolicy() {
   return import(pathToFileURL(POLICY_PATH).href);
 }
 
-const ORIGIN = 'https://domobox.famille-sahut.fr';
+const ORIGIN = 'https://domobox.example.org';
 const PLUGIN_AJAX = '/plugins/jeedom2ha/core/ajax/jeedom2ha.ajax.php';
 
 function req(overrides) {

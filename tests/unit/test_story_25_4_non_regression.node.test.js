@@ -11,7 +11,7 @@ const assert = require('node:assert/strict');
 const M = require('../../desktop/js/jeedom2ha_mapping_override.js');
 const O = require('../../desktop/js/jeedom2ha_overview.js');
 const W = require('../../desktop/js/jeedom2ha_workview.js');
-const { diffAgainstBase, fileAtBase, removedLines } = require('./helpers/git_base');
+const { diffAgainstBase, fileAtBase, removedLines, withoutNeutralized, neutralize } = require('./helpers/git_base');
 const { FIXTURE, phpAvailable, SCENE, clone } = require('./helpers/page_b_harness');
 const { startWorkview, openCard } = require('./helpers/workview_harness');
 const { makeScene } = require('./helpers/big_scene');
@@ -290,6 +290,9 @@ describe('25.4 / AC31 — le démon, les routes et les artefacts figés ne chang
   const REPLACED_BY_FIX_B04 = [
     'resources/daemon/cache/disk_cache.py::with open(cache_path, "w", encoding="utf-8") as f:',
   ];
+
+  // chore/paquet-public : l'aide de `--base-url` cite une adresse de documentation (RFC 5737) au lieu d'une adresse locale.
+  const REPLACED_BY_PAQUET_PUBLIC = /^resources\/daemon\/tools\/parity_snapshot\.py::capture_parser\.add_argument\("--base-url", required=True, help="ex\. http:\/\/[\d.]+:PORT"\)$/;
 
   // Correctif fix/deploy-preserve-python-venv (défaut constaté le 20/10 sur la VM de démo, Jeedom 4.6.1 / Debian 12) : l'étape 1b
   // de deploy-to-box.sh supprimait (rsync --delete) puis passait en 644 `resources/python_venv/`, le venv que le cœur Jeedom crée
@@ -580,8 +583,15 @@ describe('25.4 / AC31 — le démon, les routes et les artefacts figés ne chang
     const deploy = diffAgainstBase(['-U0'], ['scripts/deploy-to-box.sh']);
     if (deploy === null || deploy === '') return;
     const lines = deploy.split('\n').filter((l) => /^[+-]/.test(l) && !/^(\+\+\+|---) /.test(l));
-    assert.deepEqual(lines.filter((l) => l.startsWith('-')).map((l) => l.slice(1)), DEPLOY_VENV_FIX.removed);
-    assert.deepEqual(lines.filter((l) => l.startsWith('+')).map((l) => l.slice(1)), DEPLOY_VENV_FIX.added);
+    // Lignes neutralisées (règle unique de git_base.js) : le retrait admis et son ajout exact sont écartés ensemble.
+    const removed = withoutNeutralized(deploy).split('\n').filter((l) => l.startsWith('-') && !l.startsWith('--- ')).map((l) => l.slice(1));
+    const added = lines.filter((l) => l.startsWith('+')).map((l) => l.slice(1));
+    for (const l of lines.filter((x) => x.startsWith('-')).map((x) => x.slice(1))) {
+      if (!removed.includes(l)) added.splice(added.indexOf(neutralize(l)), 1);
+    }
+    if (!removed.length && !added.length) return;
+    assert.deepEqual(removed, DEPLOY_VENV_FIX.removed);
+    assert.deepEqual(added, DEPLOY_VENV_FIX.added);
   });
 
   it('resources/daemon/, core/ajax/, core/class/, lib/policy.mjs : aucune ligne existante retirée, hors les remplacements de 25.8, 25.9 et 24.2', () => {
@@ -591,7 +601,7 @@ describe('25.4 / AC31 — le démon, les routes et les artefacts figés ne chang
     // Ligne retirée -> « fichier::ligne » (fichier lu dans l'en-tête `diff --git` qui la précède).
     let file = null;
     const removed = [];
-    for (const l of diff.split('\n')) {
+    for (const l of withoutNeutralized(diff).split('\n')) {
       if (l.startsWith('diff --git ')) file = l.split(' b/').pop();
       else if (removedLines(l).length) removed.push({ file, line: l.slice(1).trim() });
     }
@@ -603,6 +613,7 @@ describe('25.4 / AC31 — le démon, les routes et les artefacts figés ne chang
         && !REPLACED_BY_24_15.includes(`${f}::${line}`)
         && !REPLACED_BY_FIX_SYNC_BODY_LIMIT.includes(`${f}::${line}`)
         && !REPLACED_BY_FIX_B04.includes(`${f}::${line}`)
+        && !REPLACED_BY_PAQUET_PUBLIC.test(`${f}::${line}`)
         && !REPLACED_BY_24_17.includes(`${f}::${line}`)
         && !REPLACED_BY_FIX_SWITCH_APPARIEMENT.includes(`${f}::${line}`)
         && !REPLACED_BY_SELECT_MODE.includes(`${f}::${line}`)

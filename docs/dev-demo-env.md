@@ -129,7 +129,7 @@ HA_PASSWORD=<…>
 JEEDOM_DEMO_TARGET=demo
 ```
 
-Le `.env` créé par clawbox le 2026-10-21 (`/home/asahut/.openclaw/agents/clawcode/secrets/j2ha-captures.env`, 0600, hors dépôt) emploie les noms `JEEDOM_BASE_URL`, `JEEDOM_USERNAME`, `JEEDOM_PASSWORD`, `HOME_ASSISTANT_BASE_URL`, `HOME_ASSISTANT_USERNAME`, `HOME_ASSISTANT_PASSWORD` : le script les accepte comme alias. Il faut seulement y ajouter la ligne non secrète `JEEDOM_DEMO_TARGET=demo` avant la première exécution.
+Le `.env` créé par clawbox le 2026-10-21 (`/home/dev/.openclaw/agents/clawcode/secrets/j2ha-captures.env`, 0600, hors dépôt) emploie les noms `JEEDOM_BASE_URL`, `JEEDOM_USERNAME`, `JEEDOM_PASSWORD`, `HOME_ASSISTANT_BASE_URL`, `HOME_ASSISTANT_USERNAME`, `HOME_ASSISTANT_PASSWORD` : le script les accepte comme alias. Il faut seulement y ajouter la ligne non secrète `JEEDOM_DEMO_TARGET=demo` avant la première exécution.
 
 Commande de régénération (depuis la racine du dépôt) :
 

@@ -353,7 +353,7 @@ async def on_stop(self):
 {
   "action": "mqtt.connect",
   "status": "ok",
-  "payload": {"state": "connecting", "broker": "192.168.1.10:1883"},
+  "payload": {"state": "connecting", "broker": "192.0.2.10:1883"},
   "request_id": "uuid",
   "timestamp": "2026-03-13T10:00:00Z"
 }
@@ -368,7 +368,7 @@ async def on_stop(self):
     "mqtt": {
       "connected": true,
       "state": "connected",
-      "broker": "192.168.1.10:1883"
+      "broker": "192.0.2.10:1883"
     }
   },
   "request_id": "uuid",

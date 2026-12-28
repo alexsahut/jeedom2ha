@@ -245,7 +245,7 @@ Completion note: Ultimate context engine analysis completed - comprehensive deve
   - `node --test tests/unit/test_story_9_0_mapping_summary_total.node.test.js` -> PASS (6/6)
   - `node --test tests/unit/*.node.test.js` -> PASS (204/204)
   - Smoke jq local -> legacy `23`, forward `29` (null/non numeriques ignores proprement)
-- ℹ️ `./scripts/deploy-to-box.sh --dry-run` execute (sandbox + hors sandbox) mais echec infra SSH: `Connexion SSH impossible pour asahut@192.168.1.21`.
+- ℹ️ `./scripts/deploy-to-box.sh --dry-run` execute (sandbox + hors sandbox) mais echec infra SSH: `Connexion SSH impossible pour dev@192.0.2.21`.
 - ℹ️ `python3 -m pytest` execute : suite globale rouge preexistante en environnement local (erreurs bind socket/infra), non liee au diff Story 9.0.
 - ✅ AC5 confirme: aucun diff sur `resources/daemon/**` (daemon Python inchange).
 

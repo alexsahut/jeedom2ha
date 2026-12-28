@@ -102,7 +102,7 @@ include_file('desktop', 'jeedom2ha_infotip', 'js', 'jeedom2ha');
         <sup><button type="button" class="j2ha-info j2ha-v3-info" data-j2ha-tip="{{Adresse IP ou nom d'hôte du broker MQTT}}" aria-label="{{Aide}} : {{Hôte MQTT}}" aria-expanded="false" data-j2ha-doc="connexion-au-broker-mqtt"><i class="fas fa-info-circle" aria-hidden="true"></i></button></sup>
       </label>
       <div class="col-md-4">
-        <input class="configKey form-control" data-l1key="mqttHost" placeholder="ex: 192.168.1.10"/>
+        <input class="configKey form-control" data-l1key="mqttHost" placeholder="ex: 192.0.2.10"/>
       </div>
     </div>
 

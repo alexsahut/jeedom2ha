@@ -138,7 +138,7 @@ class TestWriteVersionFileAtomic:
         """The library must be host-agnostic (no ssh/scp call inside it) —
         this is precisely what makes it safe and meaningful to test here,
         on local temp directories, without ever connecting to the real
-        Jeedom box at 192.168.1.21. Comments are allowed to mention
+        Jeedom box at 192.0.2.21. Comments are allowed to mention
         ssh/scp (to explain how deploy-to-box.sh uses this file); only
         actual code lines are checked."""
         code_lines = [

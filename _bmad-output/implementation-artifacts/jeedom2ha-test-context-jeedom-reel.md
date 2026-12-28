@@ -300,7 +300,7 @@ Il remplace toute procédure rsync manuelle, copie SSH ad hoc ou improvisation d
 
 ### Prérequis
 
-- Connexion SSH configurée pour l'utilisateur `asahut` (sudo NOPASSWD requis)
+- Connexion SSH configurée pour l'utilisateur `dev` (sudo NOPASSWD requis)
 - Variable `JEEDOM_BOX_HOST` définie dans `.env` (voir `.env.example`)
 - `jq` installé localement (`brew install jq`)
 
@@ -319,7 +319,7 @@ Il remplace toute procédure rsync manuelle, copie SSH ad hoc ou improvisation d
 Le script orchestre dans l'ordre (selon les flags activés) :
 
 1. Pré-checks SSH + sudo
-2. Rsync local → staging (`/home/asahut/jeedom2ha-staging/`)
+2. Rsync local → staging (`/home/dev/jeedom2ha-staging/`)
 3. Sudo promotion staging → `/var/www/html/plugins/jeedom2ha/` + permissions `www-data`
 4. Cleanup retained MQTT discovery (`homeassistant/+/jeedom2ha_*/config`) si `--cleanup-discovery`
 5. Restart daemon (`jeedom2ha::deamon_start`) + boucle readiness MQTT (condition terrain 3.2b-A) si `--restart-daemon`
@@ -333,10 +333,10 @@ Le script orchestre dans l'ordre (selon les flags activés) :
 | Dimension | Distribution canonique | Déploiement local DEV/TEST |
 |-----------|----------------------|---------------------------|
 | Chemin | `main → beta → stable → Jeedom Market` | `scripts/deploy-to-box.sh` |
-| Destination | Jeedom Market (utilisateurs finaux) | Box de test (`asahut@<JEEDOM_BOX_HOST>`) |
+| Destination | Jeedom Market (utilisateurs finaux) | Box de test (`dev@<JEEDOM_BOX_HOST>`) |
 | Finalité | Release utilisateur final | Validation terrain d'une story |
 | Permanence | Définitive | Éphémère, remplaçable à tout moment |
-| Droits requis | Token GitHub Market | SSH `asahut` + sudo NOPASSWD |
+| Droits requis | Token GitHub Market | SSH `dev` + sudo NOPASSWD |
 
 ## Proposition d'artefact de preflight
 

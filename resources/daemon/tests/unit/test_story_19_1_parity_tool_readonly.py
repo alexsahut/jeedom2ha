@@ -3,7 +3,7 @@
 
 Ces tests s'exécutent EXCLUSIVEMENT en local, avec un serveur HTTP mocké
 (`aiohttp` test client) et un `mosquitto_sub` simulé (fonction `runner`
-injectée) — jamais de connexion réseau réelle, jamais la box 192.168.1.21.
+injectée) — jamais de connexion réseau réelle, jamais la box 192.0.2.21.
 
 Couverture :
   - AC5 (non négociable) : `local_secret` n'apparaît JAMAIS en clair dans les

@@ -111,13 +111,13 @@ so that je sache si mon systeme est operationnel.
 
 ## Plan de tests reels minimum (obligatoire)
 
-- [x] **Test reel 3.3-A (pont offline global):** (2026-03-16, box 192.168.1.21)
+- [x] **Test reel 3.3-A (pont offline global):** (2026-03-16, box 192.0.2.21)
   - [x] partir d'au moins deux entites `jeedom2ha` publiees dans HA (57 entites publiees)
   - [x] arreter brutalement le daemon ou couper le broker (kill -9 du process daemon)
   - [x] verifier que `jeedom2ha/bridge/status` passe a `offline` en retained (confirme via mosquitto_sub)
   - [x] verifier que les entites deviennent `unavailable` dans HA sans disparition des entites (confirme via MCP GetLiveContext: toutes entites jeedom2ha unavailable, entites non-jeedom2ha intactes)
 
-- [x] **Test reel 3.3-B (indisponibilite locale d'une seule entite):** (2026-03-16, box 192.168.1.21)
+- [x] **Test reel 3.3-B (indisponibilite locale d'une seule entite):** (2026-03-16, box 192.0.2.21)
   - [x] choisir un equipement dont le plugin source remonte un statut standard Jeedom interpretable (`timeout` ou equivalent normalise) (eq_id=613 buffet, deconz, getStatus('timeout')=0)
   - [x] provoquer l'indisponibilite locale de cet equipement sans supprimer l'equipement Jeedom (setStatus('timeout',1) + sync avec topologie reelle)
   - [x] verifier qu'un seul topic `jeedom2ha/{eq_id}/availability` passe a `offline` (confirme: jeedom2ha/613/availability offline, log [AVAIL] payload=offline)
@@ -125,7 +125,7 @@ so that je sache si mon systeme est operationnel.
   - [x] ~~si aucun equipement de la box de validation ne remonte un `timeout` fiable exploitable~~ — non applicable: 57+ eqLogics avec getStatus('timeout')=0 sur cette box
   - [x] ~~dans ce cas, fournir obligatoirement la preuve automatisee locale~~ — non applicable: test terrain execute avec succes
 
-- [x] **Test reel 3.3-C (suppression vs indisponibilite):** (2026-03-16, box 192.168.1.21)
+- [x] **Test reel 3.3-C (suppression vs indisponibilite):** (2026-03-16, box 192.0.2.21)
   - [x] supprimer ou exclure un equipement Jeedom deja publie (setConfiguration('jeedom2ha_excluded', true) sur eq_id=613 + sync)
   - [x] verifier qu'un payload vide retained est publie sur son topic discovery (confirme: log [DISCOVERY] Unpublishing + mosquitto_sub Timed out sur retained = topic vide)
   - [x] verifier que l'entite disparait proprement de HA (confirme via MCP: buffet buffet absent du listing HA)

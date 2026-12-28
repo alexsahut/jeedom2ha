@@ -10,16 +10,16 @@ filesIncluded: ["prd.md", "architecture.md", "ux-design-specification.md", "epic
 ## Document Discovery Results
 
 **PRD Documents:**
-- [prd.md](file:///Users/alexandre/Dev/jeedom/plugins/jeedom2ha/_bmad-output/planning-artifacts/prd.md) (52814 bytes, 2026-03-12)
+- [prd.md](file:///Users/dev/Dev/jeedom/plugins/jeedom2ha/_bmad-output/planning-artifacts/prd.md) (52814 bytes, 2026-03-12)
 
 **Architecture Documents:**
-- [architecture.md](file:///Users/alexandre/Dev/jeedom/plugins/jeedom2ha/_bmad-output/planning-artifacts/architecture.md) (21455 bytes, 2026-03-12)
+- [architecture.md](file:///Users/dev/Dev/jeedom/plugins/jeedom2ha/_bmad-output/planning-artifacts/architecture.md) (21455 bytes, 2026-03-12)
 
 **UX Design Documents:**
-- [ux-design-specification.md](file:///Users/alexandre/Dev/jeedom/plugins/jeedom2ha/_bmad-output/planning-artifacts/ux-design-specification.md) (36328 bytes, 2026-03-12)
+- [ux-design-specification.md](file:///Users/dev/Dev/jeedom/plugins/jeedom2ha/_bmad-output/planning-artifacts/ux-design-specification.md) (36328 bytes, 2026-03-12)
 
 **Epics & Stories Documents:**
-- [epics.md](file:///Users/alexandre/Dev/jeedom/plugins/jeedom2ha/_bmad-output/planning-artifacts/epics.md) (6767 bytes, 2026-03-12)
+- [epics.md](file:///Users/dev/Dev/jeedom/plugins/jeedom2ha/_bmad-output/planning-artifacts/epics.md) (6767 bytes, 2026-03-12)
 
 ---
 

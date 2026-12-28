@@ -9,7 +9,7 @@ Aucun `/action/*`, publication, redémarrage ou déploiement. La topologie doit 
 
 Prérequis VM : Bash, SSH, jq et Python 3 (bibliothèque standard uniquement).
 Pas de `mosquitto_sub` ni de sudo nécessaires sur la VM. L’alias SSH réel est
-`jeedom-deploy` (`asahut@192.168.1.21`), avec accès PHP CLI via sudo sur la box.
+`jeedom-deploy` (`dev@192.0.2.21`), avec accès PHP CLI via sudo sur la box.
 
 ```bash
 scripts/parity-snapshot.sh capture

@@ -20,7 +20,7 @@ so that je puisse préparer une projection fiable dans Home Assistant.
 - [ ] **Validation Manuelle sur Box :** Story validée sur une vraie box Jeedom (pas seulement en mock/unit tests).
 - [ ] **Smoke Test API :** `curl -X POST` sur `/action/sync` validé avec un payload réel.
 - [ ] **Contrôle de Pollution PHP :** Vérification qu'aucun `echo`, `warning` ou `notice` PHP ne vient polluer le retour JSON AJAX.
-- [x] **Contrat d'Interface :** Clés JSON validées (`payload` vs racine, `user` vs `username`) selon la [Matrice des Contrats](file:///Users/alexandre/.gemini/antigravity/brain/cbc8512c-b0ea-4b04-a65f-a61fc099f5cc/retrospective-epic-1.md).
+- [x] **Contrat d'Interface :** Clés JSON validées (`payload` vs racine, `user` vs `username`) selon la [Matrice des Contrats](file:///Users/dev/.gemini/antigravity/brain/cbc8512c-b0ea-4b04-a65f-a61fc099f5cc/retrospective-epic-1.md).
 - [x] **Logs de Diagnostic :** Logs `[TOPOLOGY]` explicites incluant le contenu brut en cas d'erreur de parsing.
 
 > **Note :** Validation manuelle box, Smoke Test API et Contrôle pollution PHP restent `[ ]` — nécessitent un déploiement sur box réelle (hors scope code review).

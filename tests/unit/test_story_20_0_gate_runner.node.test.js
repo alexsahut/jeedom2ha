@@ -242,11 +242,11 @@ test('story 20-2 (point 8) — isValidParcours : declaredPublicationOverrides op
 
 test('story 20-0 — navigation : seul document exact ou about:blank est recevable', async () => {
   const { documentAllowed, assertOpenPagesAllowed } = await runner();
-  const ctx = { origin: 'https://domobox.famille-sahut.fr' };
-  assert.equal(documentAllowed('https://domobox.famille-sahut.fr/index.php?v=d&m=jeedom2ha&p=jeedom2ha', ctx), true);
-  assert.equal(documentAllowed('https://domobox.famille-sahut.fr/plugins/x/y.php', ctx), false);
+  const ctx = { origin: 'https://domobox.example.org' };
+  assert.equal(documentAllowed('https://domobox.example.org/index.php?v=d&m=jeedom2ha&p=jeedom2ha', ctx), true);
+  assert.equal(documentAllowed('https://domobox.example.org/plugins/x/y.php', ctx), false);
   const journal = { entries: [], failures: [], failed: false };
-  const context = { pages: () => [{ url: () => 'https://domobox.famille-sahut.fr/plugins/x/y.php' }] };
+  const context = { pages: () => [{ url: () => 'https://domobox.example.org/plugins/x/y.php' }] };
   assert.throws(() => assertOpenPagesAllowed(context, ctx, journal), /navigation-non-autorisee/);
   assert.equal(journal.failed, true);
   assert.equal(journal.failures[0].verdict, 'navigation-non-autorisee');
@@ -365,13 +365,13 @@ test('story 20-0 — le délai de calme se compte depuis le plus tardif de lastI
 test('story 20-0 (CC-43, reprise G43b) — sealContext neutralise puis arrête la collecte puis coupe le réseau, dans cet ordre', async () => {
   const { sealContext } = await runner();
   const order = [];
-  let pageAUrl = 'https://domobox.famille-sahut.fr/page-a';
+  let pageAUrl = 'https://domobox.example.org/page-a';
   const pageA = {
     url: () => pageAUrl,
     on: (event) => { if (event === 'dialog') order.push('dialog:a'); },
     goto: async (target) => { order.push('goto:a'); pageAUrl = target; },
   };
-  let pageBUrl = 'https://domobox.famille-sahut.fr/page-b';
+  let pageBUrl = 'https://domobox.example.org/page-b';
   const pageB = {
     url: () => pageBUrl,
     on: (event) => { if (event === 'dialog') order.push('dialog:b'); },
@@ -394,7 +394,7 @@ test('story 20-0 (CC-43, reprise G43b) — sealContext neutralise puis arrête l
 test('story 20-0 (CC-43, reprise G43b) — une page restée hors de about:blank est un échec, sans empêcher setOffline', async () => {
   const { sealContext } = await runner();
   const order = [];
-  const stuckUrl = 'https://domobox.famille-sahut.fr/page-coincee';
+  const stuckUrl = 'https://domobox.example.org/page-coincee';
   const stuckPage = {
     url: () => stuckUrl,
     on: (event) => { if (event === 'dialog') order.push('dialog'); },

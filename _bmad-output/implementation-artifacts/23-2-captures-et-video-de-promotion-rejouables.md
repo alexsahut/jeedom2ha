@@ -126,7 +126,7 @@ Exécutée par clawcode sur la VM 122 (mandat de nuit NUIT-20261031), relue par 
   - #349 : pauses de la vidéo raccourcies.
 - **Comptes `j2ha-captures`** : mots de passe changés par clawbox le 31/10 à 22:32, sur go d'Alexandre. HA a ensuite été redémarré : il gardait en mémoire l'ancien mot de passe.
 - **Relecture ClaudeBox (CC-48)**
-  - Aucune IP privée, aucun nom de la maison, aucune donnée de la maison, champs du broker masqués sur les captures. Compteurs à 0 pour « 192.168. », « famille-sahut » et « asahut » sur les 10 PNG, le manifeste et la vidéo.
+  - Aucune IP privée, aucun nom de la maison, aucune donnée de la maison, champs du broker masqués sur les captures. Compteurs à 0 pour « 192.168. », le nom de domaine et le compte de la maison sur les 10 PNG, le manifeste et la vidéo.
   - La vidéo suit le storyboard : connexion, Plugins, dépendances et démon, « Relire Jeedom », pièce, équipement, appareils HA rangés par pièce, pilotage d'une lumière, retour dans Jeedom.
 - **Réserves pour la validation d'Alexandre**
   1. Dans la vidéo, page Plugins, la valeur « Hôte MQTT » de la démo (`127.0.0.1`) reste visible : le masquage CC-48 n'y est pas appliqué. La valeur n'est pas sensible ici, mais le masquage est à corriger avant toute régénération ailleurs que sur la démo.
