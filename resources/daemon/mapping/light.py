@@ -10,6 +10,7 @@ from typing import Dict, Optional
 
 from models.topology import JeedomCmd, JeedomEqLogic, TopologySnapshot
 from models.mapping import LightCapabilities, MappingResult, PublicationDecision
+from models.decide_publication import DEFAULT_CONFIDENCE_POLICY
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -38,13 +39,17 @@ _LIGHT_GENERIC_TYPES = {
 }
 
 # Generic types that strongly imply the equipment is NOT primarily a light
-# (Heaters, Covers, Plugs, Sensors, Sirens)
+# (Heaters, Covers, Plugs, Sensors, Sirens).
+# Story 11.4 — POWER/CONSUMPTION/ENERGY_POWER retirés : ce sont des compagnons de
+# mesure, pas des conflits de domaine. Le light mapper les ignore (ni light_cmds ni
+# anti_light_cmds), les laissant au SensorMapper → light + sensor sous device commun.
+# ENERGY_STATE/ON/OFF restent des conflits durs (relais de prise, décision 2026-07-19).
 _ANTI_LIGHT_GENERIC_TYPES = {
     "HEATING_STATE", "HEATING_ON", "HEATING_OFF", "HEATING_OTHER",
     "THERMOSTAT_STATE", "THERMOSTAT_MODE", "THERMOSTAT_SETPOINT",
     "WATER_HEATER_STATE", "WATER_HEATER_ON", "WATER_HEATER_OFF",
     "FLAP_STATE", "FLAP_UP", "FLAP_DOWN", "FLAP_STOP", "FLAP_SLIDER",
-    "ENERGY_STATE", "ENERGY_ON", "ENERGY_OFF", "ENERGY_POWER", "POWER", "CONSUMPTION",
+    "ENERGY_STATE", "ENERGY_ON", "ENERGY_OFF",
     "SMOKE", "MOTION", "PRESENCE", "OPENING", "OPENING_WINDOW", "OPENING_DOOR",
     "SIREN_STATE", "SIREN_ON", "SIREN_OFF",
     "ALARM_STATE", "ALARM_ENABLE", "ALARM_DISABLE",
@@ -200,19 +205,6 @@ class LightMapper:
                 "[MAPPING] eq_id=%d name='%s': name contains non-light keyword '%s' → ambiguous",
                 eq.id, eq.name, matched_kw
             )
-            capabilities = LightCapabilities()
-            return MappingResult(
-                ha_entity_type="light",
-                confidence="ambiguous",
-                reason_code="name_heuristic_rejection",
-                jeedom_eq_id=eq.id,
-                ha_unique_id=f"jeedom2ha_eq_{eq.id}",
-                ha_name=eq.name,
-                suggested_area=snapshot.get_suggested_area(eq.id),
-                commands=light_cmds,
-                capabilities=capabilities,
-                reason_details={"matched_keyword": matched_kw},
-            )
 
         # Check if ONLY color commands exist (V1 unsupported)
         non_color_cmds = {gt for gt in light_cmds if gt not in _COLOR_GENERIC_TYPES}
@@ -234,7 +226,10 @@ class LightMapper:
                 suggested_area=snapshot.get_suggested_area(eq.id),
                 commands=light_cmds,
                 capabilities=capabilities,
-                reason_details={"color_types": list(light_cmds.keys())},
+                reason_details={
+                    "color_types": list(light_cmds.keys()),
+                    **({"matched_keyword": matched_kw} if matched_kw else {}),
+                },
             )
 
         # Phase 1: Detect On/Off capability
@@ -260,7 +255,10 @@ class LightMapper:
                 suggested_area=snapshot.get_suggested_area(eq.id),
                 commands=light_cmds,
                 capabilities=capabilities,
-                reason_details={"available_types": list(light_cmds.keys())},
+                reason_details={
+                    "available_types": list(light_cmds.keys()),
+                    **({"matched_keyword": matched_kw} if matched_kw else {}),
+                },
             )
 
         # Build capabilities
@@ -292,12 +290,18 @@ class LightMapper:
         else:
             reason_code = "light_brightness_only"
 
+        if matched_kw:
+            global_confidence = "ambiguous"
+            reason_code = "name_heuristic_rejection"
+
         # Build reason details
         reason_details = {}
         if on_off_reason:
             reason_details["on_off"] = on_off_reason
         if brightness_reason:
             reason_details["brightness"] = brightness_reason
+        if matched_kw:
+            reason_details["matched_keyword"] = matched_kw
         # Enrich with dedup metadata (Story 2.6) — last event wins if multiple
         if _dedup_events:
             reason_details.update(_dedup_events[-1])
@@ -322,7 +326,7 @@ class LightMapper:
             reason_details=reason_details if reason_details else None,
         )
 
-    def decide_publication(self, mapping: MappingResult, confidence_policy: str = "sure_probable") -> PublicationDecision:
+    def decide_publication(self, mapping: MappingResult, confidence_policy: str = DEFAULT_CONFIDENCE_POLICY) -> PublicationDecision:
         """Apply the bounded publication policy for Story 2.2.
 
         confidence_policy: "sure_probable" (default) publie sure+probable.

@@ -7,10 +7,12 @@ eq.generic_type exclusion).
 """
 import logging
 import re
-from typing import Dict, Optional, Set
+from typing import Dict, List, Optional, Set, Tuple
 
 from models.topology import JeedomCmd, JeedomEqLogic, TopologySnapshot
 from models.mapping import SwitchCapabilities, MappingResult, PublicationDecision
+from models.decide_publication import DEFAULT_CONFIDENCE_POLICY
+from mapping.pairing import PAIRING_AMBIGUOUS, PAIRING_LINKED, SWITCH_PAIRING_AMBIGUOUS, energy_state_of, pair_on_off
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -33,6 +35,9 @@ _SWITCH_GENERIC_TYPES = {
     "ENERGY_STATE",
     "ENERGY_ON",
     "ENERGY_OFF",
+    "SWITCH_STATE",
+    "SWITCH_ON",
+    "SWITCH_OFF",
 }
 
 # Generic types that strongly imply the equipment is NOT a switch
@@ -52,6 +57,12 @@ _ANTI_SWITCH_GENERIC_TYPES = {
 
 # eq.generic_type values that explicitly allow switch mapping
 _ALLOWED_EQ_GENERIC_TYPES = {"", "switch", "energy", "plug", "outlet", "prise"}
+
+# Story 14.1 — generic_type families structurally grouped as on/off/state trios
+# and published as `switch`. "SWITCH" is the historical family (Story 2.4/8.x);
+# "FAN" extends the same pattern to FAN_STATE/FAN_ON/FAN_OFF (e.g. eq67 pompe
+# de filtration piscine, plugin `pool`).
+_SWITCH_CMD_FAMILIES = ("SWITCH", "FAN")
 
 # Keywords in equipment name that strongly imply it is NOT a switch
 _NON_SWITCH_KEYWORDS = {
@@ -84,7 +95,28 @@ class SwitchMapper:
     - Phase 3: Global confidence = on_off_confidence
     """
 
+    def map_all(self, eq: JeedomEqLogic, snapshot: TopologySnapshot) -> List[MappingResult]:
+        """Return every switch entity structurally present on an eqLogic.
+
+        ENERGY_* keeps the historical mono-switch behavior. SWITCH_* may carry
+        several logical switches on the same eqLogic; those are grouped by command
+        name prefix and identified by their state command id.
+        """
+        switch_groups = self._group_switch_cmds(eq)
+        if switch_groups:
+            return [
+                self._map_cmd_group(eq, snapshot, group, family=family)
+                for family, _, group in switch_groups
+            ]
+
+        primary = self._map_energy_switch(eq, snapshot)
+        return [primary] if primary is not None else []
+
     def map(self, eq: JeedomEqLogic, snapshot: TopologySnapshot) -> Optional[MappingResult]:
+        mappings = self.map_all(eq, snapshot)
+        return mappings[0] if mappings else None
+
+    def _map_energy_switch(self, eq: JeedomEqLogic, snapshot: TopologySnapshot) -> Optional[MappingResult]:
         """Map a single eqLogic to a switch MappingResult.
 
         Returns None if the equipment contains no ENERGY_* commands (ENERGY_ON/OFF/STATE).
@@ -92,10 +124,14 @@ class SwitchMapper:
         # Collect ENERGY_* commands and detect ANTI_SWITCH_* commands
         energy_cmds: Dict[str, JeedomCmd] = {}
         anti_switch_cmds: Set[str] = set()
+        # fix/switch-appariement-etat — toutes les actions de chaque sens, dans l'ordre Jeedom.
+        energy_orders: Dict[str, List[JeedomCmd]] = {"ENERGY_ON": [], "ENERGY_OFF": []}
 
         for cmd in eq.cmds:
-            if cmd.generic_type and cmd.generic_type in _SWITCH_GENERIC_TYPES:
+            if cmd.generic_type and cmd.generic_type in {"ENERGY_STATE", "ENERGY_ON", "ENERGY_OFF"}:
                 energy_cmds[cmd.generic_type] = cmd
+                if cmd.generic_type in energy_orders:
+                    energy_orders[cmd.generic_type].append(cmd)
             elif cmd.generic_type and cmd.generic_type in _ANTI_SWITCH_GENERIC_TYPES:
                 anti_switch_cmds.add(cmd.generic_type)
 
@@ -137,21 +173,34 @@ class SwitchMapper:
         matched_kw = next((kw for kw in _NON_SWITCH_KEYWORDS if re.search(r'\b' + re.escape(kw) + r'\b', name_lower)), None)
         if matched_kw:
             _LOGGER.info(
-                "[MAPPING] eq_id=%d name='%s': name contains non-switch keyword '%s' → ambiguous",
+                "[MAPPING] eq_id=%d name='%s': name contains non-switch keyword '%s' → capabilities kept ambiguous",
                 eq.id, eq.name, matched_kw,
             )
-            capabilities = SwitchCapabilities(device_class=None)
-            return MappingResult(
-                ha_entity_type="switch",
-                confidence="ambiguous",
-                reason_code="name_heuristic_rejection",
-                jeedom_eq_id=eq.id,
-                ha_unique_id=f"jeedom2ha_eq_{eq.id}",
-                ha_name=eq.name,
-                suggested_area=snapshot.get_suggested_area(eq.id),
-                commands=energy_cmds,
-                capabilities=capabilities,
-                reason_details={"matched_keyword": matched_kw},
+
+        # fix/switch-appariement-etat — plusieurs paires et plusieurs états candidats : l'état retenu
+        # est celui que visent les actions reliées (indépendant de l'ordre des commandes dans Jeedom).
+        # Source unique (``energy_state_of``), lue aussi par les mappers de capteurs.
+        if "ENERGY_STATE" in energy_cmds:
+            energy_cmds["ENERGY_STATE"] = energy_state_of(eq)
+        # fix/switch-appariement-etat — plusieurs ordres de même sens : on garde la paire reliée à
+        # l'info d'état retenue, jamais « la dernière vue » ; sans lien univoque, pas de switch.
+        pairing = pair_on_off(
+            energy_orders["ENERGY_ON"], energy_orders["ENERGY_OFF"], energy_cmds.get("ENERGY_STATE"),
+            on_key="ENERGY_ON", off_key="ENERGY_OFF",
+        )
+        if pairing.status == PAIRING_AMBIGUOUS:
+            return self._ambiguous_pairing(eq, snapshot, energy_cmds.get("ENERGY_STATE"), energy_orders, pairing)
+        if pairing.status == PAIRING_LINKED:
+            for key, chosen in (("ENERGY_ON", pairing.on), ("ENERGY_OFF", pairing.off)):
+                if chosen is None:
+                    energy_cmds.pop(key, None)
+                else:
+                    energy_cmds[key] = chosen
+            _LOGGER.info(
+                "[MAPPING] eq_id=%d: plusieurs ordres On/Off, paire reliée à l'état %s retenue "
+                "(On=%s, Off=%s, candidats %s)",
+                eq.id, energy_cmds["ENERGY_STATE"].id,
+                getattr(pairing.on, "id", None), getattr(pairing.off, "id", None), pairing.candidates,
             )
 
         # Phase 1: Detect On/Off capability
@@ -210,7 +259,10 @@ class SwitchMapper:
                 suggested_area=snapshot.get_suggested_area(eq.id),
                 commands=energy_cmds,
                 capabilities=capabilities,
-                reason_details={"available_types": list(energy_cmds.keys())},
+                reason_details={
+                    "available_types": list(energy_cmds.keys()),
+                    **({"matched_keyword": matched_kw} if matched_kw else {}),
+                },
             )
 
         # Phase 2: device_class — conservative rule based on eq_type_name only
@@ -227,6 +279,10 @@ class SwitchMapper:
             on_off_confidence=on_off_confidence,
             device_class=device_class,
         )
+
+        if matched_kw:
+            global_confidence = "ambiguous"
+            reason_code = "name_heuristic_rejection"
 
         _LOGGER.info(
             "[MAPPING] eq_id=%d name='%s': %s confidence=%s "
@@ -247,10 +303,162 @@ class SwitchMapper:
             suggested_area=snapshot.get_suggested_area(eq.id),
             commands=energy_cmds,
             capabilities=capabilities,
-            reason_details={"device_class_source": eq.eq_type_name or ""},
+            reason_details={
+                "device_class_source": eq.eq_type_name or "",
+                **({"matched_keyword": matched_kw} if matched_kw else {}),
+            },
         )
 
-    def decide_publication(self, mapping: MappingResult, confidence_policy: str = "sure_probable") -> PublicationDecision:
+    @staticmethod
+    def _ambiguous_pairing(
+        eq: JeedomEqLogic,
+        snapshot: TopologySnapshot,
+        state_cmd: Optional[JeedomCmd],
+        orders: Dict[str, List[JeedomCmd]],
+        pairing,
+    ) -> MappingResult:
+        """fix/switch-appariement-etat — plusieurs paires On/Off, aucune reliée de façon univoque.
+
+        Pas de switch (aucun ordre retenu : ``has_on_off=False``, donc jamais pilotable, même
+        forcé) ; l'état et toutes les actions candidates portent la raison dédiée à l'écran.
+        """
+        _LOGGER.warning(
+            "[MAPPING] eq_id=%d: plusieurs ordres On/Off et aucun relié de façon univoque à l'état %s "
+            "(candidats %s) → pas de switch (%s)",
+            eq.id, getattr(state_cmd, "id", None), pairing.candidates, SWITCH_PAIRING_AMBIGUOUS,
+        )
+        commands: Dict[str, JeedomCmd] = {}
+        if state_cmd is not None:
+            commands["ENERGY_STATE"] = state_cmd
+        # Clés de diagnostic seulement (« ENERGY_ON#<id> ») : aucune n'est une clé routable
+        # (``ENERGY_ON`` / ``ENERGY_OFF``), aucune commande ne peut donc être envoyée.
+        for key, cmds in orders.items():
+            for cmd in cmds:
+                commands[f"{key}#{cmd.id}"] = cmd
+        return MappingResult(
+            ha_entity_type="switch",
+            confidence="ambiguous",
+            reason_code=SWITCH_PAIRING_AMBIGUOUS,
+            jeedom_eq_id=eq.id,
+            ha_unique_id=f"jeedom2ha_eq_{eq.id}",
+            ha_name=eq.name,
+            suggested_area=snapshot.get_suggested_area(eq.id),
+            commands=commands,
+            capabilities=SwitchCapabilities(
+                has_on_off=False,
+                has_state=state_cmd is not None,
+                on_off_confidence="ambiguous",
+                device_class=None,
+            ),
+            reason_details={
+                "pairing_candidates": pairing.candidates,
+                "state_cmd_id": getattr(state_cmd, "id", None),
+            },
+        )
+
+    def _map_cmd_group(
+        self,
+        eq: JeedomEqLogic,
+        snapshot: TopologySnapshot,
+        cmds: Dict[str, JeedomCmd],
+        family: str,
+    ) -> MappingResult:
+        state_key = f"{family}_STATE"
+        on_key = f"{family}_ON"
+        off_key = f"{family}_OFF"
+        state_cmd = cmds[state_key]
+        device_class = self._detect_device_class(eq)
+        capabilities = SwitchCapabilities(
+            has_on_off=True,
+            has_state=True,
+            on_off_confidence="probable",
+            device_class=device_class,
+        )
+        return MappingResult(
+            ha_entity_type="switch",
+            confidence="probable",
+            reason_code=f"switch_{family.lower()}_on_off_state",
+            jeedom_eq_id=eq.id,
+            ha_unique_id=f"jeedom2ha_eq_{eq.id}_cmd_{state_cmd.id}",
+            ha_name=state_cmd.name,
+            suggested_area=snapshot.get_suggested_area(eq.id),
+            commands={state_key: state_cmd, on_key: cmds[on_key], off_key: cmds[off_key]},
+            capabilities=capabilities,
+            reason_details={
+                "device_class_source": eq.eq_type_name or "",
+                "cmd_id": state_cmd.id,
+                "object_id": f"jeedom2ha_{eq.id}_{state_cmd.id}",
+                "node_id": f"jeedom2ha_{eq.id}_{state_cmd.id}",
+                "state_topic": f"jeedom2ha/{eq.id}/{state_cmd.id}/state",
+                "command_topic": f"jeedom2ha/{eq.id}/{state_cmd.id}/set",
+                "grouping_key": self._switch_group_key(state_cmd.name),
+            },
+        )
+
+    def _group_switch_cmds(self, eq: JeedomEqLogic) -> List[Tuple[str, str, Dict[str, JeedomCmd]]]:
+        """Group SWITCH_*/FAN_* on/off/state command trios by (family, name key).
+
+        Returns a list of (family, group_key, cmds) tuples, one per complete
+        trio found. A single eqLogic may expose several distinct switch groups
+        (e.g. several SWITCH_* trios) and/or a FAN_* trio (Story 14.1) at the
+        same time — each is mapped independently.
+
+        Story 14.1 gate terrain (eq67, plugin `pool`) revealed that some
+        integrations do not name their STATE/ON/OFF commands with a shared
+        prefix (e.g. STATE="Filtration", ON="Actif", OFF="Auto"), so the
+        name-based grouping below never pairs them. As a fallback, if a
+        family has no complete group after name-based grouping AND exactly
+        one ungrouped STATE/ON/OFF command each exists for that family, they
+        are paired unconditionally (single-trio-per-family assumption).
+        """
+        by_key: Dict[Tuple[str, str], Dict[str, JeedomCmd]] = {}
+        by_family: Dict[str, Dict[str, List[JeedomCmd]]] = {}
+        for cmd in eq.cmds:
+            generic_type = cmd.generic_type
+            if not generic_type:
+                continue
+            for family in _SWITCH_CMD_FAMILIES:
+                if generic_type in {f"{family}_STATE", f"{family}_ON", f"{family}_OFF"}:
+                    key = (family, self._switch_group_key(cmd.name))
+                    by_key.setdefault(key, {})[generic_type] = cmd
+                    by_family.setdefault(family, {}).setdefault(generic_type, []).append(cmd)
+                    break
+
+        groups: List[Tuple[str, str, Dict[str, JeedomCmd]]] = []
+        grouped_cmd_ids: Set[int] = set()
+        for (family, key), cmds in by_key.items():
+            required = {f"{family}_STATE", f"{family}_ON", f"{family}_OFF"}
+            if required.issubset(cmds):
+                groups.append((family, key, cmds))
+                grouped_cmd_ids.update(int(c.id) for c in cmds.values())
+
+        # Fallback pass (Story 14.1) — see docstring above.
+        for family, type_map in by_family.items():
+            if any(g_family == family for g_family, _, _ in groups):
+                continue  # name-based grouping already resolved this family
+            state_cmds = [c for c in type_map.get(f"{family}_STATE", []) if int(c.id) not in grouped_cmd_ids]
+            on_cmds = [c for c in type_map.get(f"{family}_ON", []) if int(c.id) not in grouped_cmd_ids]
+            off_cmds = [c for c in type_map.get(f"{family}_OFF", []) if int(c.id) not in grouped_cmd_ids]
+            if len(state_cmds) == 1 and len(on_cmds) == 1 and len(off_cmds) == 1:
+                state_cmd, on_cmd, off_cmd = state_cmds[0], on_cmds[0], off_cmds[0]
+                fallback_group = {
+                    f"{family}_STATE": state_cmd,
+                    f"{family}_ON": on_cmd,
+                    f"{family}_OFF": off_cmd,
+                }
+                groups.append((family, self._switch_group_key(state_cmd.name), fallback_group))
+
+        return groups
+
+    @staticmethod
+    def _switch_group_key(name: str) -> str:
+        normalized = (name or "").strip().lower()
+        normalized = re.sub(r"\s+(on|off)$", "", normalized)
+        normalized = re.sub(r"[_\-\s]+(on|off)$", "", normalized)
+        normalized = re.sub(r"\s+", " ", normalized).strip()
+        return normalized
+
+    def decide_publication(self, mapping: MappingResult, confidence_policy: str = DEFAULT_CONFIDENCE_POLICY) -> PublicationDecision:
         """Apply the bounded publication policy for Story 2.4.
 
         confidence_policy: "sure_probable" (default) publie sure+probable.
