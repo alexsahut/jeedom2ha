@@ -6,6 +6,21 @@
 
 ---
 
+# À la publication — v1.3.0 — Première version distribuée par la source GitHub
+
+- Première version distribuée par la source GitHub de Jeedom. Il faut Debian 12 et Jeedom 4.5 au minimum
+- Interface refaite : l'état de la maison se lit d'un coup d'œil, une liste « À faire » montre ce qui demande une action, et un arbre avec recherche donne accès à chaque pièce et à chaque équipement
+- Vous voyez pourquoi un équipement n'est pas publié, et vous pouvez exclure une pièce entière depuis la page du plugin
+- Scénarios au choix, dans un onglet dédié : ceux qui étaient déjà publiés le restent, un nouveau scénario n'est publié que si vous le demandez. Un scénario désactivé garde son bouton dans Home Assistant, en grisé
+- Portails et portes motorisées : ils apparaissent comme des ouvrants, avec leur état réel, et non plus comme de simples boutons. Un capteur « État » indique aussi l'arrêt en cours de route
+- Volets : Home Assistant ne propose plus que les boutons « Ouvrir », « Fermer » et « Arrêter » qui ont une commande dans Jeedom. Les brise-soleil orientables s'ouvrent et se ferment avec leurs propres boutons
+- Serrures et vannes d'arrosage : elles apparaissent comme de vraies serrures et de vraies vannes, avec leur état réel
+- Thermostats : la température mesurée s'affiche dans Home Assistant ; la consigne, le mode et le verrouillage s'y règlent
+- Alarmes : l'état réel est affiché, et l'armement « présent », « absent » ou « nuit » lance le mode d'alarme que vous avez associé dans le plugin Homebridge. Un code de désarmement est possible ; Home Assistant l'envoie en clair au broker MQTT, qu'il faut donc protéger
+- Les modes Jeedom (par exemple « auto » ou « manu ») sont publiés en liste de choix. Un équipement qui a plusieurs ordres On et Off utilise maintenant ceux qui sont reliés à son état
+- En option, décochée par défaut : un appareil « Santé de Jeedom » indique l'état des démons, le nombre de mises à jour disponibles, le nombre de messages et la version de Jeedom
+- Après une mise à jour depuis la 1.2.0, vérifiez vos automatisations : les entités des portails, portes motorisées, serrures et vannes peuvent avoir changé d'identifiant dans Home Assistant. Les noms affichés suivent désormais ceux de Jeedom, sauf ceux que vous avez choisis vous-même
+
 # 2026-10-11 — v1.2.0 — Nouvelle interface par pièce et documentation réécrite
 
 - Nouvelle page principale : un bandeau de santé (Bridge, MQTT, Dernière synchro, Dernière opération), la zone « Actions Home Assistant » et une carte par pièce (plus une carte « Sans pièce »)

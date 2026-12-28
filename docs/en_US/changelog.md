@@ -6,6 +6,21 @@
 
 ---
 
+# On publication — v1.3.0 — First version distributed through the GitHub source
+
+- First version distributed through the GitHub source of Jeedom. Debian 12 and Jeedom 4.5 are the minimum required
+- Redesigned interface: the state of the house can be read at a glance, an « À faire » (To do) list shows what needs an action, and a tree with search gives access to each room and each device
+- You can see why a device is not published, and you can exclude a whole room from the plugin page
+- Scenarios (Jeedom automations) on demand, in a dedicated tab: those already published stay published, a new scenario is only published if you ask for it. A disabled scenario keeps its button in Home Assistant, greyed out
+- Motorised gates and doors: they appear as cover entities, with their actual state, and no longer as simple buttons. An « État » (State) sensor also shows when they are stopped midway
+- Shutters: Home Assistant now only offers the open, close and stop buttons that have a command in Jeedom. Adjustable sun blinds open and close with their own buttons
+- Locks and irrigation valves: they appear as real locks and real valves, with their actual state
+- Thermostats: the measured temperature is shown in Home Assistant; the setpoint, the mode and the lock are adjusted there
+- Alarms: the actual state is shown, and arming in home, away or night mode starts the alarm mode you matched to it in the Homebridge plugin. A disarm code is possible; Home Assistant sends it in plain text to the MQTT broker, which must therefore be protected
+- Jeedom modes (for example « auto » or « manu » (manual)) are published as a choice list. A device with several On and Off commands now uses those linked to its state
+- Optional, unchecked by default: a « Santé de Jeedom » (Jeedom health) device shows the state of the daemons (background processes), the number of available updates, the number of messages and the Jeedom version
+- After an update from 1.2.0, check your automations: the entities of gates, motorised doors, locks and valves may have changed identifier in Home Assistant. Displayed names now follow those of Jeedom, except the ones you chose yourself
+
 # 2026-10-11 — v1.2.0 — New room-based interface and rewritten documentation
 
 - New main page: a health banner (Bridge, MQTT, « Dernière synchro » (Last sync), « Dernière opération » (Last operation)), the « Actions Home Assistant » (Home Assistant actions) area and one card per room (plus a « Sans pièce » (No room) card)
