@@ -52,7 +52,8 @@ def _baseline(trace: List[dict]) -> List[dict]:
             raise AssertionError(f"Ligne de base absente ({BASELINE_PATH}) : JEEDOM2HA_LOT4A_REGEN=1 pour la créer.")
         BASELINE_PATH.parent.mkdir(parents=True, exist_ok=True)
         BASELINE_PATH.write_text(json.dumps(trace, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
-    return json.loads(BASELINE_PATH.read_text(encoding="utf-8"))
+    from resources.daemon.tests.unit.reference_version import load_reference
+    return load_reference(BASELINE_PATH)
 
 
 async def test_charge_d_avant_le_lot_4a_trace_identique(aiohttp_client):
