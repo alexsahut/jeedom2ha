@@ -304,7 +304,8 @@ async def _project(aiohttp_client, links):
 
 
 def _baseline():
-    return json.loads(BASELINE_PATH.read_text(encoding="utf-8"))
+    from resources.daemon.tests.unit.reference_version import load_reference
+    return load_reference(BASELINE_PATH)
 
 
 def _mqtt_delta(before, after):
