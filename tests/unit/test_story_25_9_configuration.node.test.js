@@ -112,6 +112,7 @@ async function withConfigurationPage(t, fixture, fn, options = {}) {
         if (action === 'getMqttConfig') body = { state: 'ok', result: { source: 'none', has_password: false } };
         else if (action === 'saveFilteringConfig') body = { state: 'ok', result: { saved: true } };
         else if (action === 'scanTopology') body = { state: 'ok', result: { status: 'ok', operation_result: 'succes', payload: { mapping_summary: { light_published: 2 } } } };
+        else if (action === 'testMqttConnection' && options.mqttTestFromDaemon) body = (await page.evaluate(() => window.__core.up())) ? { state: 'ok', result: { status: 'ok', error_code: null, message: 'Connexion réussie' } } : { state: 'error', result: 'Le démon ne répond pas' };
         else if (action === 'testMqttConnection') body = options.mqttTest || { state: 'ok', result: { status: 'ok', error_code: null, message: 'Connexion réussie' } };
         else if (action === 'forceMqttManagerImport') body = { state: 'ok', result: { status: 'ok', host: 'broker.test', port: 1883, user: 'jeedom', tls: false, has_password: true } };
         await route.fulfill({ contentType: 'application/json', body: JSON.stringify(body) });
@@ -479,6 +480,139 @@ test('story/system-health réel — case présente, décochée par défaut, dans
     await box.check();
     assert.equal(await box.isChecked(), true);
     assert.deepEqual(ctx.requests.map((r) => r.action), ['getMqttConfig'], 'cocher n\'envoie rien : « Sauvegarder » du cœur enregistre');
+    assert.deepEqual(ctx.errors, []);
+  });
+});
+
+// --- Règle des 45 s du cœur entre deux lancements du démon (Jeedom 4.4, 4.5 et 4.6, plugin::deamon_start) ---
+// Faux cœur fidèle : forceRestart arrête d'abord le démon ; un lancement à moins de 45 s du précédent est refusé, l'exception
+// est seulement journalisée et l'ajax répond quand même succès. getDeamonInfo rend { state, launchable, last_launch, … },
+// last_launch au format « AAAA-MM-JJ HH:MM:SS » de l'heure du serveur, ou « Inconnue ». Le temps de la page va 50 fois plus
+// vite et l'horloge du navigateur avance de 3 h sur celle du serveur.
+const REAL_CORE_JS = ({ running, launchedAgo = null, launch = 'ok' }) => `
+  ${FAKE_CORE_JS('ok')}
+  (() => {
+    const SPEED = 50;
+    const realNow = performance.now.bind(performance);
+    const realSetTimeout = window.setTimeout.bind(window);
+    const realSetInterval = window.setInterval.bind(window);
+    const base = Date.UTC(2026, 0, 15, 10, 0, 0);
+    const elapsedMs = () => realNow() * SPEED;
+    window.setTimeout = (fn, ms, ...args) => realSetTimeout(fn, (ms || 0) / SPEED, ...args);
+    window.setInterval = (fn, ms, ...args) => realSetInterval(fn, (ms || 0) / SPEED, ...args);
+    performance.now = elapsedMs;
+    Date.now = () => base + 3 * 3600 * 1000 + elapsedMs();
+    const serverNow = () => Math.floor((base + elapsedMs()) / 1000);
+    const format = (s) => new Date(s * 1000).toISOString().slice(0, 19).replace('T', ' ');
+    const core = window.__core;
+    let running = ${JSON.stringify(running)};
+    let lastLaunch = ${JSON.stringify(launchedAgo)} === null ? null : serverNow() - ${JSON.stringify(launchedAgo)};
+    Object.assign(core, { refusals: 0, launches: 0, infos: 0, up: () => running });
+    window.jeedom.plugin.getDeamonInfo = (p) => {
+      core.infos += 1;
+      setTimeout(() => p.success({ launchable_message: '', launchable: 'ok', state: running ? 'ok' : 'nok', log: 'jeedom2ha', auto: 1,
+        last_launch: lastLaunch === null ? 'Inconnue' : format(lastLaunch), plugin: { id: 'jeedom2ha' } }), 100);
+    };
+    window.jeedom.plugin.deamonStart = (p) => {
+      core.starts.push({ id: p.id, forceRestart: p.forceRestart });
+      if (p.forceRestart) running = false;
+      if (running) { setTimeout(() => p.success(), 100); return; }
+      if (${JSON.stringify(launch)} === 'refused' || (lastLaunch !== null && serverNow() - lastLaunch < 45)) {
+        core.refusals += 1;
+        setTimeout(() => p.success(), 100);
+        return;
+      }
+      lastLaunch = serverNow();
+      core.launches += 1;
+      setTimeout(() => { running = ${JSON.stringify(launch)} === 'ok'; p.success(); }, 2000);
+    };
+  })();
+`;
+const COUNTDOWN = /Jeedom impose 45 s entre deux démarrages du démon : redémarrage dans \d+ s/;
+// Fin de la chaîne : le bouton est de nouveau utilisable. Rend l'état final, et si le compte à rebours a été affiché.
+async function runGuided(page) {
+  await fill(page);
+  await page.evaluate(() => {
+    window.__seen = [];
+    new MutationObserver(() => window.__seen.push(document.querySelector('#div_plugin_configuration').innerText))
+      .observe(document.querySelector('#div_plugin_configuration'), { subtree: true, childList: true, characterData: true });
+  });
+  await page.locator('#bt_mqttTestSaveRestart').click();
+  await page.waitForFunction(() => !document.querySelector('#bt_mqttTestSaveRestart').disabled, null, { timeout: 12000 });
+  return page.evaluate(() => ({ core: { saves: window.__core.saves, starts: window.__core.starts, launches: window.__core.launches }, up: window.__core.up(), seen: window.__seen.join('\n') }));
+}
+const with45s = (t, core, fn) => withConfigurationPage(t, MQTT_FIXTURE, fn, { initScript: REAL_CORE_JS(core), mqttTestFromDaemon: true });
+
+test('45 s / A — démon lancé il y a 10 s : compte à rebours, puis « Démon redémarré » seulement quand le démon tourne', async (t) => {
+  await with45s(t, { running: true, launchedAgo: 10 }, async (page, ctx) => {
+    const end = await runGuided(page);
+    assert.deepEqual({ steps: await steps(page), up: end.up }, { steps: ['test:done', 'save:done', 'restart:done'], up: true });
+    assert.match(end.seen, COUNTDOWN);
+    assert.equal(end.core.launches, 1);
+    assert.ok(end.core.starts.length <= 2, 'une seule nouvelle tentative');
+    assert.deepEqual(ctx.errors, []);
+  });
+});
+
+test('45 s / A — le cœur refuse toujours le lancement : échec affiché, marche à suivre, deux tentatives au plus', async (t) => {
+  await with45s(t, { running: true, launchedAgo: 600, launch: 'refused' }, async (page, ctx) => {
+    const end = await runGuided(page);
+    assert.deepEqual(await steps(page), ['test:done', 'save:done', 'restart:failed']);
+    assert.equal(await page.locator('#div_mqttGuidedFallback').isVisible(), true);
+    assert.ok(end.core.starts.length <= 2, `${end.core.starts.length} tentatives`);
+    assert.deepEqual(ctx.errors, []);
+  });
+});
+
+test('45 s / A — le démon est lancé mais ne répond jamais (state nok) : échec, jamais « Démon redémarré »', async (t) => {
+  await with45s(t, { running: true, launchedAgo: 600, launch: 'dead' }, async (page, ctx) => {
+    const end = await runGuided(page);
+    assert.deepEqual(await steps(page), ['test:done', 'save:done', 'restart:failed']);
+    assert.equal(await page.locator('#div_mqttGuidedFallback').isVisible(), true);
+    assert.ok(end.core.starts.length <= 2);
+    assert.deepEqual(ctx.errors, []);
+  });
+});
+
+for (const [label, launchedAgo] of [['jamais lancé', null], ['arrêté, lancé il y a 5 s', 5]]) {
+  test(`45 s / B — démon ${label} : la chaîne le démarre, teste, enregistre et redémarre sans intervention`, async (t) => {
+    await with45s(t, { running: false, launchedAgo }, async (page, ctx) => {
+      const end = await runGuided(page);
+      assert.deepEqual({ steps: await steps(page), up: end.up }, { steps: ['test:done', 'save:done', 'restart:done'], up: true });
+      assert.equal(end.core.saves.length, 1);
+      assert.match(end.seen, COUNTDOWN);
+      assert.equal(await page.locator('#div_mqttNoDaemon').isVisible(), false);
+      assert.deepEqual(ctx.errors, []);
+    });
+  });
+}
+
+test('45 s / B — démon arrêté qui ne démarre pas : essai fait par la chaîne, puis repli manuel, rien enregistré', async (t) => {
+  await with45s(t, { running: false, launchedAgo: null, launch: 'dead' }, async (page, ctx) => {
+    const end = await runGuided(page);
+    assert.ok(end.core.starts.length >= 1 && end.core.starts.length <= 2, `${end.core.starts.length} tentatives`);
+    assert.deepEqual(await steps(page), ['test:failed', 'save:pending', 'restart:pending']);
+    assert.deepEqual(end.core.saves, []);
+    assert.equal(await page.locator('#div_mqttNoDaemon').isVisible(), true);
+    assert.deepEqual(ctx.errors, []);
+  });
+});
+
+test('45 s — pendant l\'attente, réglages verrouillés et clics sans effet', async (t) => {
+  await with45s(t, { running: true, launchedAgo: 10 }, async (page, ctx) => {
+    await fill(page);
+    await page.locator('#bt_mqttTestSaveRestart').click();
+    await page.waitForFunction(() => /redémarrage dans \d+ s/.test(document.querySelector('#div_plugin_configuration').innerText), null, { timeout: 3000 });
+    const locked = await page.evaluate(() => {
+      const button = document.querySelector('#bt_mqttTestSaveRestart');
+      button.click();
+      window.j2haRunGuidedConnection(false);
+      return [button.disabled, document.querySelector('.configKey[data-l1key=mqttHost]').disabled, document.querySelector('#in_mqttPassword').disabled];
+    });
+    assert.deepEqual(locked, [true, true, true]);
+    await page.waitForFunction(() => !document.querySelector('#bt_mqttTestSaveRestart').disabled, null, { timeout: 12000 });
+    assert.equal(ctx.requests.filter((r) => r.action === 'testMqttConnection').length, 1);
+    assert.equal(await page.evaluate(() => window.__core.saves.length), 1);
     assert.deepEqual(ctx.errors, []);
   });
 });
