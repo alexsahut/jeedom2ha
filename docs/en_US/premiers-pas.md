@@ -32,12 +32,20 @@ Open the plugin page (**Plugins › Communication › jeedom2ha**). As long as n
 
 ![The starter guide: four steps, one line each](../fr_FR/images/guide-demarrage.png)
 
-1. **« Connecter le broker »** (Connect the broker) — **« Ouvrir la configuration MQTT »** (Open the MQTT configuration), enter the broker address (« Hôte MQTT » (MQTT host)), its port (1883 in general, 8883 with TLS), the user and the password, then **« Tester, enregistrer et redémarrer le démon »** (Test, save and restart the daemon, that is the background process that runs the plugin). Three check marks light up: « Connexion testée » (Connection tested), « Réglages enregistrés » (Settings saved), « Démon redémarré » (Daemon restarted). If the test fails, nothing is saved and the message says what to check. Return via **« Retour à la page du plugin »** (Back to the plugin page).
+1. **« Connecter le broker »** (Connect the broker) — **« Ouvrir la configuration MQTT »** (Open the MQTT configuration), enter the broker address (« Hôte MQTT » (MQTT host); `127.0.0.1` if the broker runs on the Jeedom machine), its port (1883 in general, 8883 with TLS), the user and the password, then **« Tester, enregistrer et redémarrer le démon »** (Test, save and restart the daemon, that is the background process that runs the plugin). Three check marks light up: « Connexion testée » (Connection tested), « Réglages enregistrés » (Settings saved), « Démon redémarré » (Daemon restarted). If the test fails, nothing is saved and the message says what to check. Return via **« Retour à la page du plugin »** (Back to the plugin page).
 2. **« Vérifier Home Assistant »** (Check Home Assistant) — In Home Assistant, open **Paramètres › Appareils et services › MQTT** (Settings › Devices & services › MQTT): the device « Jeedom (jeedom2ha) » must appear there, with the entity (a readable or controllable item in Home Assistant) « État du pont » (Bridge status). Click **« Je l'ai vu »** (I can see it). Otherwise, **« Je ne le vois pas »** (I don't see it) shows the three usual causes: the MQTT integration is not installed, Home Assistant uses another broker, or MQTT discovery is disabled.
 3. **« Choisir ce qui est publié »** (Choose what is published) — Everything the plugin recognises is published by default: **« Tout publier (recommandé) »** (Publish everything (recommended)), or **« Choisir… »** (Choose…) to remove a plugin, a room or a device from the start. Scenarios, however, are only published if you choose them: « Publier ces 3 » (Publish these 3) prepares those that you run by hand.
 4. **« Publier les équipements »** (Publish the devices) — **« Publier dans Home Assistant »** (Publish to Home Assistant): the plugin reads Jeedom and publishes what it recognises, then offers **« Voir ma maison »** (See my house).
 
 « Fermer » (Close) hides the guide; **« Ne plus afficher ce guide »** (Don't show this guide again) prevents it from coming back. Once the four steps are done, it no longer comes back by itself; it remains in the menu **« ⋯ » › « Guide de démarrage »** (Starter guide).
+
+### Is your Jeedom empty?
+
+The plugin publishes devices that already exist in Jeedom. On a new Jeedom, there is therefore nothing to publish:
+
+1. In Jeedom, create a device with its commands and enable it.
+2. Give a **type générique** (generic type) to each command, in **Outils › Types d'équipement** (Tools › Device types). For a lamp: « Lumière État » (Light state), « Lumière Bouton On » (Light button On) and « Lumière Bouton Off » (Light button Off). Save.
+3. On the plugin page, click **« Relire Jeedom »** (Re-read Jeedom): the recognised device is published to Home Assistant.
 
 ## Where to find your devices in Home Assistant
 

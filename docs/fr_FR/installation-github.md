@@ -4,7 +4,7 @@ jeedom2ha est un plugin gratuit, sous licence AGPL, distribué sur GitHub. Jeedo
 
 La branche à utiliser est **`stable`**. La branche `beta` est réservée aux essais.
 
-> Les étapes dans Jeedom ont été relevées dans le code de Jeedom 4.5 et 4.6 ; elles n'ont pas été testées sur une installation réelle à la date de rédaction.
+> L'installation a été essayée sur un Jeedom 4.6.2 neuf. Pour Jeedom 4.5, les étapes ont été relevées dans son code.
 
 ---
 
@@ -19,6 +19,8 @@ La branche à utiliser est **`stable`**. La branche `beta` est réservée aux es
 ## Installation
 
 ### 1. Activer la source Github dans Jeedom
+
+Sans cette étape, « Github » n'apparaît pas dans la fenêtre d'ajout de l'étape 2.
 
 1. Ouvrez **Réglages → Système → Configuration**, onglet **« Mises à jour/Market »**.
 2. Dans **« Configuration des dépôts »**, ouvrez l'onglet **« Github »** et cochez **« Activer Github »**. Laissez les autres champs tels quels.
@@ -37,11 +39,12 @@ La branche à utiliser est **`stable`**. La branche `beta` est réservée aux es
 | « Token (facultatif) » | laisser vide |
 | « Branche » | `stable` |
 
-3. Cliquez sur **« Sauvegarder »** : Jeedom télécharge et installe le plugin. Rechargez ensuite la page **Gestion des plugins** : jeedom2ha y apparaît.
+3. Cliquez sur **« Sauvegarder »** : Jeedom télécharge et installe le plugin, puis affiche seulement **« Sauvegarde réussie »**. Le plugin est alors installé, mais pas encore actif.
+4. Rechargez la page **Gestion des plugins** : jeedom2ha y apparaît. S'il n'y est pas, le téléchargement a sans doute échoué : ouvrez le journal `update`.
 
 > **Le champ « Branche » propose `master` par défaut : remplacez-le par `stable`.** Ce dépôt n'a pas de branche `master`.
 
-La fenêtre affiche un avertissement de Jeedom : son équipe n'assiste pas les plugins installés depuis une autre source que le Market, et une telle installation entraîne la « perte globale d'assistance » de sa part. Lisez-le avant de continuer. Pour jeedom2ha, l'aide se demande sur la page [Issues](https://github.com/alexsahut/jeedom2ha/issues) du projet.
+**L'avertissement rouge en haut de la fenêtre** est celui que Jeedom affiche pour tout plugin installé hors du Market ; il ne signale pas une erreur. Il a une vraie conséquence : l'équipe Jeedom n'aide pas pour ce plugin, et elle annonce aussi la « perte globale d'assistance » de sa part, donc pas seulement pour jeedom2ha. Si vous comptez sur l'assistance de Jeedom, décidez en connaissance de cause avant de continuer. Pour jeedom2ha, l'aide se demande sur la page [Issues](https://github.com/alexsahut/jeedom2ha/issues) du projet.
 
 ### 3. Activer le plugin
 
@@ -55,7 +58,7 @@ Pendant cette installation, Jeedom peut tenter de démarrer le démon trop tôt 
 
 ### 5. Configurer le broker MQTT
 
-Saisissez l'hôte et le port du broker, puis cliquez sur « Tester, enregistrer et redémarrer le démon ». Tous les champs sont décrits dans [Configuration](index.md#configuration) ; le pas-à-pas complet est dans [Premiers pas](premiers-pas.md).
+Saisissez l'hôte et le port du broker (si le broker tourne sur la machine Jeedom, l'hôte est `127.0.0.1`), puis cliquez sur « Tester, enregistrer et redémarrer le démon ». Tous les champs sont décrits dans [Configuration](index.md#configuration) ; le pas-à-pas complet est dans [Premiers pas](premiers-pas.md).
 
 ### 6. Vérifier le démon
 
@@ -67,6 +70,15 @@ Saisissez l'hôte et le port du broker, puis cliquez sur « Tester, enregistrer 
 ## Contrôle de réussite
 
 L'installation est réussie lorsque la page du plugin dans Jeedom **liste les équipements découverts** et propose le bouton **« Relire Jeedom »**. Dans Home Assistant, ouvrez ensuite **Paramètres › Appareils et services › MQTT** pour retrouver vos équipements (voir [Première publication](index.md#première-publication--le-guide-de-démarrage)).
+
+Sur un Jeedom neuf, la liste est vide : [créez d'abord un équipement](premiers-pas.md#votre-jeedom-est-vide-).
+
+### Quelle version est installée ?
+
+Pour un plugin installé depuis GitHub, Jeedom affiche comme version une longue suite de lettres et de chiffres (le *commit*), pas le numéro de version. Le numéro, par exemple 1.3.0, se lit à deux endroits :
+
+- **dans Home Assistant**, une fois le plugin connecté : **Paramètres › Appareils et services › MQTT**, appareil **« Jeedom (jeedom2ha) »**, version du micrologiciel (*firmware*) ;
+- **dans Jeedom**, sur la page du plugin : menu **« ⋯ » › « Vérifier l'installation… »**, partie **« Pour le support »** ; le numéro est dans le fichier de diagnostic téléchargé, sous `versions`, ligne `plugin`.
 
 ---
 
