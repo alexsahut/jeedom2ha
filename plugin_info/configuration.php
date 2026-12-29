@@ -945,7 +945,7 @@ $(function() {
     $('.configKey[data-l1key=mqttUser]').val('');
     $('#in_mqttPassword').val('').removeClass('configKey');
     $('.configKey[data-l1key=mqttTls]').prop('checked', false);
-    $('.configKey[data-l1key=mqttTlsVerify]').prop('checked', false);
+    $('.configKey[data-l1key=mqttTlsVerify]').prop('checked', true); // valeur par défaut (core/config/jeedom2ha.config.ini)
     $('#span_mqttPasswordStatus').hide();
     $('#div_mqtt_autodetect_status').hide();
   });
