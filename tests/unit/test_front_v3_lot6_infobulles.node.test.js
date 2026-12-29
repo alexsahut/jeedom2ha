@@ -405,7 +405,7 @@ for (const theme of ['Light', 'Dark']) {
         await host.focus();
         await page.keyboard.press('Enter');
         s = await popState(page);
-        assert.equal(s.text, "Adresse IP ou nom d'hôte du broker MQTT");
+        assert.equal(s.text, "Adresse IP ou nom d'hôte du broker MQTT. Si le broker est installé sur la machine Jeedom, saisissez 127.0.0.1.");
         await page.keyboard.press('Tab');
         assert.equal(await page.evaluate(() => document.activeElement.classList.contains('j2ha-info-more')), true, 'Tab : « En savoir plus »');
         await page.keyboard.press('Escape');

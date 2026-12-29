@@ -6,6 +6,15 @@
 
 ---
 
+# 2026-12-29 — Configuration: the daemon really restarts, or the screen says so
+
+- « Démon redémarré » (Daemon restarted) is only ticked if the daemon has really restarted and responds. Before, the tick could light up although Jeedom had refused to start it again.
+- Jeedom requires 45 seconds between two starts of the daemon: the page waits, with a countdown, before stopping a running daemon.
+- First setup: if the daemon is stopped, the button starts it by itself, then tests and saves.
+- More accurate messages: « Le démon est arrêté » (The daemon is stopped) instead of a timeout; « Aucun broker MQTT détecté » (No MQTT broker detected) disappears once the settings are saved; the help of the host field gives `127.0.0.1` for a broker installed on the Jeedom machine.
+
+---
+
 # 2026-12-24 — Shutters: only the buttons that work are offered
 
 - Home Assistant no longer offers « Ouvrir » (Open), « Fermer » (Close) or « Arrêter » (Stop) for a shutter that does not have the matching command (the order was refused); an adjustable sun blind (BSO) now opens and closes with its own buttons. Motorised gates and doors: unchanged.
