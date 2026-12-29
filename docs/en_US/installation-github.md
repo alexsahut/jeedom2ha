@@ -86,7 +86,7 @@ For a plugin installed from GitHub, Jeedom displays a long string of letters and
 
 ## Update and rollback
 
-> These procedures are described here; they have not been tested on a real installation as of the date this page was written.
+> The update has been tried on a new Jeedom 4.6.2. The rollback has not been tested on a real installation.
 
 **Before any update**, make a Jeedom backup (**Réglages → Système → Sauvegardes** (Settings → System → Backups)). You can also keep a copy of the plugin folder, **outside `/var/www/html/plugins/`** so that Jeedom does not take it for a plugin:
 
@@ -95,6 +95,8 @@ sudo cp -a /var/www/html/plugins/jeedom2ha ~/jeedom2ha.sauvegarde
 ```
 
 **Update**: open **Réglages → Système → Centre de mise à jour** (Settings → System → Update centre) and click **« Vérifier les mises à jour »** (Check for updates). When the `stable` branch has changed, the jeedom2ha line offers **« Mettre à jour »** (Update). Then re-run the dependencies if Jeedom asks for it, and check that the daemon is « OK ».
+
+> **After an update, or after re-enabling the plugin, the daemon is stopped.** Jeedom only restarts it at its check, every 5 minutes: wait up to 5 minutes, or start it yourself in the « Démon » (Daemon) area of the plugin configuration page. In the meantime, your devices are unavailable in Home Assistant.
 
 **Rollback**: Jeedom does not offer to return to the previous version from this page. Two options:
 
@@ -149,10 +151,12 @@ Follow this order: the plugin removes nothing from Home Assistant when you unins
 
 1. **First, remove everything from Home Assistant.** The plugin and its daemon must be active, and MQTT connected. On the plugin page, open the **« ⋯ »** menu, choose **« Supprimer tout de Home Assistant… »** (Delete everything from Home Assistant…), then confirm. The published devices and scenarios are removed. Their history, and the dashboards and automations that use them, will be affected.
    If you ticked **« Publier la santé de Jeedom »** (Publish Jeedom health), also untick this box in the plugin configuration and save: the previous action does not remove the « Santé de Jeedom » (Jeedom health) device.
-2. **Then uninstall the plugin** in Jeedom, from **Plugins → Gestion des plugins → jeedom2ha** (Plugins → Plugin management → jeedom2ha).
+2. **Then uninstall the plugin** in Jeedom, from **Plugins → Gestion des plugins → jeedom2ha** (Plugins → Plugin management → jeedom2ha). **Do not click « Appliquer (n) »** (Apply (n)), which the plugin page offers after step 1: everything would be published again. Jeedom does not remind you of step 1 when you uninstall.
 3. **Finally, delete the bridge device**, which remains in Home Assistant: open **Paramètres › Appareils et services › MQTT** (Settings › Devices & services › MQTT), then delete the device **« Jeedom (jeedom2ha) »**.
 
 > **Without step 1**, the entities remain in Home Assistant, unavailable. **Disabling the plugin is not enough**: simply disabling it removes nothing from Home Assistant.
+
+After a complete uninstallation, retained messages remain on the broker (`jeedom2ha/<id>/state` and `jeedom2ha/<id>/availability`), as well as the plugin logs in Jeedom, with no consequence in Home Assistant.
 
 ---
 
