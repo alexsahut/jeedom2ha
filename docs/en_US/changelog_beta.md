@@ -6,6 +6,23 @@
 
 ---
 
+# 2026-12-29 — First start: the guide really opens by itself
+
+- On a Jeedom without any device, or with no device published yet, the start guide now opens by itself. Its step 4 is no longer « Fait » (Done) as long as nothing is published.
+- It does not open if you excluded all your devices, nor during the first re-read that follows the start of the daemon.
+- Without any device, the status bar says « Aucun équipement dans Jeedom » (No device in Jeedom) instead of « Rien à faire » (Nothing to do).
+
+---
+
+# 2026-12-29 — Configuration: the daemon really restarts, or the screen says so
+
+- « Démon redémarré » (Daemon restarted) is only ticked if the daemon has really restarted and responds. Before, the tick could light up although Jeedom had refused to start it again.
+- Jeedom requires 45 seconds between two starts of the daemon: the page waits, with a countdown, before stopping a running daemon.
+- First setup: if the daemon is stopped, the button starts it by itself, then tests and saves.
+- More accurate messages: « Le démon est arrêté » (The daemon is stopped) instead of a timeout; « Aucun broker MQTT détecté » (No MQTT broker detected) disappears once the settings are saved; the help of the host field gives `127.0.0.1` for a broker installed on the Jeedom machine.
+
+---
+
 # 2026-12-24 — Shutters: only the buttons that work are offered
 
 - Home Assistant no longer offers « Ouvrir » (Open), « Fermer » (Close) or « Arrêter » (Stop) for a shutter that does not have the matching command (the order was refused); an adjustable sun blind (BSO) now opens and closes with its own buttons. Motorised gates and doors: unchanged.
