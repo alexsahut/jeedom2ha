@@ -47,6 +47,7 @@ from models.evaluate_equipment import (
     merge_override_layer,
 )
 from models.mapping import MappingResult, PublicationDecision, PublicationResult
+from models.plugin_version import PLUGIN_VERSION as _VERSION
 from models.taxonomy import get_primary_status
 from models.aggregation import build_summary
 from models.cause_mapping import (
@@ -98,8 +99,6 @@ _HTTP_SERVER_DIR = os.path.dirname(os.path.abspath(__file__))
 _DATA_DIR = os.path.normpath(os.path.join(_HTTP_SERVER_DIR, "..", "..", "..", "data"))
 
 _LOGGER = logging.getLogger(__name__)
-
-_VERSION = "0.2.0"
 
 _MAPPING_COUNTER_BUCKETS = ("sure", "probable", "ambiguous", "published", "skipped")
 

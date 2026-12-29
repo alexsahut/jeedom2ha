@@ -8,7 +8,7 @@ Cette page suffit pour démarrer. L'écran n'a pas de phrase d'aide : survolez u
 
 ## Ce qu'il vous faut
 
-- Jeedom 4.5 ou plus récent, sur Debian 12, avec le plugin installé et ses dépendances (page du plugin, bloc « Dépendances »).
+- Jeedom 4.5 ou plus récent, sur Debian 12, avec le plugin installé (voir [Installer depuis GitHub](installation-github.md)) et ses dépendances (page du plugin, bloc « Dépendances »).
 - Le **broker MQTT** que Home Assistant utilise déjà : le serveur de messages que Home Assistant écoute aussi (par exemple celui du plugin MQTT Manager de Jeedom, ou Mosquitto).
 - Dans Home Assistant, l'intégration **MQTT**, avec la découverte activée (c'est son réglage par défaut).
 
@@ -32,12 +32,20 @@ Ouvrez la page du plugin (**Plugins › Communication › jeedom2ha**). Tant que
 
 ![Le guide de démarrage : quatre étapes, une ligne chacune](images/guide-demarrage.png)
 
-1. **« Connecter le broker »** — **« Ouvrir la configuration MQTT »**, saisissez l'adresse du broker (« Hôte MQTT »), son port (1883 en général, 8883 avec TLS), l'utilisateur et le mot de passe, puis **« Tester, enregistrer et redémarrer le démon »**. Trois coches s'allument : « Connexion testée », « Réglages enregistrés », « Démon redémarré ». Si le test échoue, rien n'est enregistré et le message dit quoi vérifier. Revenez par **« Retour à la page du plugin »**.
+1. **« Connecter le broker »** — **« Ouvrir la configuration MQTT »**, saisissez l'adresse du broker (« Hôte MQTT » ; `127.0.0.1` s'il est installé sur la machine Jeedom), son port (1883 en général, 8883 avec TLS), l'utilisateur et le mot de passe, puis **« Tester, enregistrer et redémarrer le démon »**. Trois coches s'allument : « Connexion testée », « Réglages enregistrés », « Démon redémarré ». Si le test échoue, rien n'est enregistré et le message dit quoi vérifier. Revenez par **« Retour à la page du plugin »**.
 2. **« Vérifier Home Assistant »** — Dans Home Assistant, ouvrez **Paramètres › Appareils et services › MQTT** : l'appareil « Jeedom (jeedom2ha) » doit y apparaître, avec l'entité « État du pont ». Cliquez sur **« Je l'ai vu »**. Sinon, **« Je ne le vois pas »** affiche les trois causes habituelles : l'intégration MQTT n'est pas installée, Home Assistant utilise un autre broker, ou la découverte MQTT est désactivée.
 3. **« Choisir ce qui est publié »** — Tout ce que le plugin reconnaît est publié par défaut : **« Tout publier (recommandé) »**, ou **« Choisir… »** pour retirer d'emblée un plugin, une pièce ou un équipement. Les scénarios, eux, ne sont publiés que si vous les choisissez : « Publier ces 3 » prépare ceux que vous lancez à la main.
 4. **« Publier les équipements »** — **« Publier dans Home Assistant »** : le plugin lit Jeedom et publie ce qu'il reconnaît, puis propose **« Voir ma maison »**.
 
 « Fermer » cache le guide ; **« Ne plus afficher ce guide »** l'empêche de revenir. Une fois les quatre étapes faites, il ne revient plus de lui-même ; il reste dans le menu **« ⋯ » › « Guide de démarrage »**.
+
+### Votre Jeedom est vide ?
+
+Le plugin publie des équipements qui existent déjà dans Jeedom. Sur un Jeedom neuf, il n'y a donc rien à publier :
+
+1. Dans Jeedom, créez un équipement avec ses commandes et activez-le.
+2. Donnez un **type générique** à chaque commande, dans **Outils › Types d'équipement**. Pour une lampe : « Lumière État », « Lumière Bouton On » et « Lumière Bouton Off ». Sauvegardez.
+3. Sur la page du plugin, cliquez sur **« Relire Jeedom »** : l'équipement reconnu est publié dans Home Assistant.
 
 ## Où trouver vos équipements dans Home Assistant
 

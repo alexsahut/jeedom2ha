@@ -13,7 +13,7 @@ The plugin screen has no help sentence: a status is read from its colour, its ic
 1. [Getting started](premiers-pas.md) — one page to get going.
 2. [Plugin overview and terms](#overview) — including [Good to know first](#good-to-know-first).
 3. [State glossary](#state-glossary) — colour, icon, word.
-4. [Requirements and installation](#requirements-and-installation) — and [Install from GitHub (beta)](installation-github.md).
+4. [Requirements and installation](#requirements-and-installation) — and [Install from GitHub](installation-github.md).
 5. [The screens](#the-screens), one per section:
    - [The status bar](#la-barre-détat-status-bar) · [The home page and chips](#the-home-page-and-chips) · [To do](#à-faire-to-do)
    - [The room and the card](#la-pièce-et-la-fiche-room-and-card) · [Fix the type](#-corriger-le-type--fix-the-type) · [Choose what is published](#-choisir-ce-qui-est-publié--choose-what-is-published) ([Exclude a room](#exclure-une-pièce-exclude-a-room))
@@ -96,6 +96,7 @@ On the home page, the last three are grouped in the chip **« exclus ou inactifs
 | **Arrêté** (Stopped), **Déconnecté** (Disconnected) | red dot | — | status bar | Failure: actions towards Home Assistant are greyed out. |
 | **Rien à faire** (Nothing to do) | green | ✓ | status bar, room | Everything is published and checked by a successful reread less than 24 h old. |
 | **Non vérifié** (Not checked) | grey | ? | status bar | The plugin cannot confirm it: « Relire » (Reread) button. |
+| **Aucun équipement dans Jeedom** (No device in Jeedom) | grey | empty box | status bar | Jeedom does not contain any device yet: create one with its generic types, then « Relire Jeedom » (Reread Jeedom). |
 | **Nouveau** (New) | blue | ✱ | « Scénarios » (Scenarios) tab | Scenario that appeared since your last choice, not yet published. |
 | **Inactif** (Inactive) | grey | pause | « Scénarios » (Scenarios) tab | Scenario disabled in Jeedom; published, its button is « Indisponible » (Unavailable). |
 
@@ -115,9 +116,11 @@ The details of the rules (priority between states, command categories, figures) 
 
 **Installation**
 
-1. Install the plugin from a GitHub archive, following [Install from GitHub (beta)](installation-github.md). It is not yet available on the Jeedom Market.
-2. On the plugin page, start the installation of the dependencies and wait for the operation to finish (followed in the `jeedom2ha` log).
+1. In Jeedom, add the plugin from the Github source, `stable` branch, following [Install from GitHub](installation-github.md). It is a free plugin, under the AGPL licence, distributed on GitHub.
+2. Enable the plugin: the installation of the dependencies starts by itself. Wait until it is finished (followed in the `jeedom2ha_packages` log).
 3. Open the plugin page: the [start guide](#-le-guide-de-démarrage--the-start-guide) takes you through to the first publication.
+
+To remove the plugin, follow the order given in [Uninstalling](installation-github.md#uninstalling): Home Assistant first, then Jeedom.
 
 ---
 
@@ -326,9 +329,13 @@ Configuration opens with **⚙** (« Configuration » (Configuration)) or, from 
 
 > **One jeedom2ha installation per MQTT broker.** A second installation connected to the same broker (test box, backup restored elsewhere) would remove the scenario buttons of the first one, and vice versa. Connect a test box to a different broker.
 
-Enter the broker that Home Assistant already uses: « Hôte MQTT » (MQTT host) (address or name), « Port MQTT » (MQTT port) (1883 in general, 8883 with TLS), « Utilisateur MQTT » (MQTT user), « Mot de passe MQTT » (MQTT password) (empty: the current one is kept, « Mot de passe déjà configuré » (Password already configured) says so), « Activer TLS » (Enable TLS) and « Vérifier le certificat » (Verify certificate) (untick for a self-signed certificate). A banner says where the values come from (« MQTT Manager détecté — configuration pré-remplie » (MQTT Manager detected — configuration pre-filled), « Broker déjà configuré : les réglages enregistrés sont affichés ci-dessous. » (Broker already configured: the saved settings are shown below.)).
+Enter the broker that Home Assistant already uses: « Hôte MQTT » (MQTT host) (address or name; `127.0.0.1` if the broker is installed on the Jeedom machine), « Port MQTT » (MQTT port) (1883 in general, 8883 with TLS), « Utilisateur MQTT » (MQTT user), « Mot de passe MQTT » (MQTT password) (empty: the current one is kept, « Mot de passe déjà configuré » (Password already configured) says so), « Activer TLS » (Enable TLS) and « Vérifier le certificat » (Verify certificate) (untick for a self-signed certificate). A banner says where the values come from (« MQTT Manager détecté — configuration pré-remplie » (MQTT Manager detected — configuration pre-filled), « Broker déjà configuré : les réglages enregistrés sont affichés ci-dessous. » (Broker already configured: the saved settings are shown below.)).
 
 **« Tester, enregistrer et redémarrer le démon »** (Test, save and restart the daemon) is the only main button. Three ticks light up one after the other: « Connexion testée » (Connection tested), « Réglages enregistrés » (Settings saved), « Démon redémarré » (Daemon restarted). **If the test fails, nothing is saved** and the message says what to check (« Ce nom ou cette adresse ne répond pas. » (This name or address does not respond.), « Identifiant ou mot de passe refusé. » (Login or password refused.)…). « Tester seulement » (Test only) tries without saving anything. « Récupérer depuis MQTT Manager » (Retrieve from MQTT Manager) only appears if that plugin is active. Jeedom's « Sauvegarder » (Save) button also saves these fields, but without testing or restarting the daemon.
+
+**The daemon starts by itself.** If it is stopped, the main button starts it, then tests, saves and restarts it. « Démon redémarré » (Daemon restarted) is only ticked if the daemon has really restarted and responds.
+
+**A wait is normal.** Jeedom requires 45 seconds between two starts of a daemon. If the last one is too recent, a countdown is displayed (« Jeedom impose 45 s entre deux démarrages du démon : redémarrage dans N s » (Jeedom requires 45 s between two starts of the daemon: restarting in N s)) and the broker fields stay locked. Leave the page open: the daemon restarts at the end of the countdown. If it fails, the screen says what to do, and the button « Aller au bloc Démon » (Go to the Daemon block) lets you start it by hand.
 
 <a id="ce-qui-est-publié-avancé"></a>
 

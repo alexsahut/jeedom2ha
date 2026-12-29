@@ -19,6 +19,7 @@
 - Alarmes : l'état réel est affiché, et l'armement « présent », « absent » ou « nuit » lance le mode d'alarme que vous avez associé dans le plugin Homebridge. Un code de désarmement est possible ; Home Assistant l'envoie en clair au broker MQTT, qu'il faut donc protéger
 - Les modes Jeedom (par exemple « auto » ou « manu ») sont publiés en liste de choix. Un équipement qui a plusieurs ordres On et Off utilise maintenant ceux qui sont reliés à son état
 - En option, décochée par défaut : un appareil « Santé de Jeedom » indique l'état des démons, le nombre de mises à jour disponibles, le nombre de messages et la version de Jeedom
+- Connexion au broker : si le démon est arrêté, le bouton de la configuration le démarre lui-même. Jeedom impose 45 secondes entre deux démarrages : un compte à rebours l'indique, et « Démon redémarré » n'est coché que si c'est vrai
 - Après une mise à jour depuis la 1.2.0, vérifiez vos automatisations : les entités des portails, portes motorisées, serrures et vannes peuvent avoir changé d'identifiant dans Home Assistant. Les noms affichés suivent désormais ceux de Jeedom, sauf ceux que vous avez choisis vous-même
 
 # 2026-10-11 — v1.2.0 — Nouvelle interface par pièce et documentation réécrite
