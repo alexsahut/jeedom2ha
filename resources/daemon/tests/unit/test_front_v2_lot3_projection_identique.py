@@ -81,7 +81,8 @@ async def test_trace_mqtt_identique_a_la_ligne_de_base(aiohttp_client):
         BASELINE_PATH.parent.mkdir(parents=True, exist_ok=True)
         BASELINE_PATH.write_text(json.dumps(trace, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
         return
-    baseline = json.loads(BASELINE_PATH.read_text(encoding="utf-8"))
+    from resources.daemon.tests.unit.reference_version import load_reference
+    baseline = load_reference(BASELINE_PATH)
     assert trace == baseline, "la projection vers Home Assistant a changé (topics ou payloads)"
 
 

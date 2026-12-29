@@ -14,6 +14,15 @@
 
 ---
 
+# 2026-12-29 — Configuration : le démon redémarre vraiment, ou l'écran le dit
+
+- « Démon redémarré » n'est coché que si le démon a vraiment redémarré et répond. Avant, la coche pouvait s'allumer alors que Jeedom avait refusé de le relancer.
+- Jeedom impose 45 secondes entre deux démarrages du démon : la page attend, avec un compte à rebours, avant d'arrêter un démon qui tourne.
+- Premier réglage : si le démon est arrêté, le bouton le démarre lui-même, puis teste et enregistre.
+- Messages plus justes : « Le démon est arrêté » au lieu d'un délai dépassé ; « Aucun broker MQTT détecté » disparaît une fois les réglages enregistrés ; l'aide de l'hôte indique `127.0.0.1` pour un broker installé sur la machine Jeedom.
+
+---
+
 # 2026-12-24 — Volets : seuls les boutons qui fonctionnent sont proposés
 
 - Home Assistant ne propose plus « Ouvrir », « Fermer » ou « Arrêter » pour un volet qui n'a pas la commande correspondante (l'ordre était refusé) ; un brise-soleil orientable (BSO) s'ouvre et se ferme maintenant avec ses propres boutons. Portails et portes motorisées : inchangés.

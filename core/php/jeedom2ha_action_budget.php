@@ -80,6 +80,39 @@ function jeedom2ha_action_daemon_unreachable_message(): string {
     return 'Le démon ne répond pas (timeout API) — vérifiez qu\'il est bien démarré';
 }
 
+/** Code d'erreur ajax « démon arrêté » : l'écran le distingue d'un démon lancé mais muet. */
+const JEEDOM2HA_DAEMON_STOPPED_CODE = 503;
+
+/**
+ * Test de connexion MQTT sans réponse du démon : dit la vraie cause au lieu d'annoncer toujours un délai dépassé.
+ *
+ * @param bool  $listening le port local du démon accepte une connexion
+ * @param float $durationS durée mesurée de l'appel
+ * @param int   $budgetS   délai accordé à l'appel
+ * @return array{code: int, log: string, message: string}
+ */
+function jeedom2ha_mqtt_test_failure(bool $listening, float $durationS, int $budgetS): array {
+    if (!$listening) {
+        return array(
+            'code' => JEEDOM2HA_DAEMON_STOPPED_CODE,
+            'log' => 'Test de connexion impossible : le démon est arrêté',
+            'message' => 'Le démon est arrêté : démarrez-le, puis refaites le test',
+        );
+    }
+    if ($durationS >= $budgetS) {
+        return array(
+            'code' => 0,
+            'log' => 'Le démon n\'a pas répondu au test de connexion (délai de ' . $budgetS . ' s dépassé)',
+            'message' => jeedom2ha_action_daemon_unreachable_message(),
+        );
+    }
+    return array(
+        'code' => 0,
+        'log' => 'Réponse du démon inexploitable pendant le test de connexion',
+        'message' => 'Le démon a renvoyé une erreur pendant le test de connexion — consultez les logs du plugin',
+    );
+}
+
 /**
  * Revue Codex P2 (PR #189, tour 6) — message d'erreur pour une réponse démon non-JSON /
  * échec immédiat (par exemple un HTTP 500), distinct du vrai dépassement d'AC5 : la durée

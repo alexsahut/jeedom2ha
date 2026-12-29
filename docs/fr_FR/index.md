@@ -96,6 +96,7 @@ Sur la page maison, les trois derniers sont regroupés dans la puce **« exclus 
 | **Arrêté**, **Déconnecté** | point rouge | — | barre d'état | Panne : les actions vers Home Assistant sont grisées. |
 | **Rien à faire** | vert | ✓ | barre d'état, pièce | Tout est publié et vérifié par une relecture réussie de moins de 24 h. |
 | **Non vérifié** | gris | ? | barre d'état | Le plugin ne peut pas l'affirmer : bouton « Relire ». |
+| **Aucun équipement dans Jeedom** | gris | boîte vide | barre d'état | Jeedom ne contient encore aucun équipement : créez-en un avec ses types génériques, puis « Relire Jeedom ». |
 | **Nouveau** | bleu | ✱ | onglet « Scénarios » | Scénario apparu depuis votre dernier choix, pas encore publié. |
 | **Inactif** | gris | pause | onglet « Scénarios » | Scénario désactivé dans Jeedom ; publié, son bouton est « Indisponible ». |
 
@@ -319,9 +320,13 @@ La configuration s'ouvre par **⚙** (« Configuration ») ou, depuis le guide, 
 
 > **Une seule installation jeedom2ha par broker MQTT.** Une deuxième installation branchée sur le même broker (box de test, sauvegarde restaurée ailleurs) retirerait les boutons de scénario de celle-ci, et inversement. Branchez une box de test sur un autre broker.
 
-Indiquez le broker que Home Assistant utilise déjà : « Hôte MQTT » (adresse ou nom), « Port MQTT » (1883 en général, 8883 avec TLS), « Utilisateur MQTT », « Mot de passe MQTT » (vide : l'actuel est conservé, « Mot de passe déjà configuré » le dit), « Activer TLS » et « Vérifier le certificat » (à décocher pour un certificat auto-signé). Un bandeau dit d'où viennent les valeurs (« MQTT Manager détecté — configuration pré-remplie », « Broker déjà configuré : les réglages enregistrés sont affichés ci-dessous. »).
+Indiquez le broker que Home Assistant utilise déjà : « Hôte MQTT » (adresse ou nom ; `127.0.0.1` si le broker est installé sur la machine Jeedom), « Port MQTT » (1883 en général, 8883 avec TLS), « Utilisateur MQTT », « Mot de passe MQTT » (vide : l'actuel est conservé, « Mot de passe déjà configuré » le dit), « Activer TLS » et « Vérifier le certificat » (à décocher pour un certificat auto-signé). Un bandeau dit d'où viennent les valeurs (« MQTT Manager détecté — configuration pré-remplie », « Broker déjà configuré : les réglages enregistrés sont affichés ci-dessous. »).
 
 **« Tester, enregistrer et redémarrer le démon »** est le seul bouton principal. Trois coches s'allument l'une après l'autre : « Connexion testée », « Réglages enregistrés », « Démon redémarré ». **Si le test échoue, rien n'est enregistré** et le message dit quoi vérifier (« Ce nom ou cette adresse ne répond pas. », « Identifiant ou mot de passe refusé. »…). « Tester seulement » essaie sans rien enregistrer. « Récupérer depuis MQTT Manager » n'apparaît que si ce plugin est actif. Le bouton « Sauvegarder » de Jeedom enregistre aussi ces champs, mais sans tester ni redémarrer le démon.
+
+**Le démon démarre tout seul.** S'il est arrêté, le bouton principal le démarre, puis teste, enregistre et le redémarre. « Démon redémarré » n'est coché que si le démon a vraiment redémarré et qu'il répond.
+
+**Une attente est normale.** Jeedom impose 45 secondes entre deux démarrages d'un démon. Si le dernier est trop récent, un compte à rebours s'affiche (« Jeedom impose 45 s entre deux démarrages du démon : redémarrage dans N s ») et les champs du broker restent verrouillés. Laissez la page ouverte : le démon redémarre à la fin du décompte. En cas d'échec, l'écran dit quoi faire, et le bouton « Aller au bloc Démon » permet de le démarrer à la main.
 
 #### Ce qui est publié, Avancé
 

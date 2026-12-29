@@ -4,7 +4,6 @@
 # and publishes entities to Home Assistant via MQTT Discovery.
 
 import asyncio
-import json
 import logging
 import os
 import sys
@@ -24,35 +23,20 @@ from transport.http_server import create_app, start_server, stop_server
 from sync.command import CommandSynchronizer
 from sync.state import StateSynchronizer
 from cache.disk_cache import load_publications_cache
+from models.plugin_version import (
+    PLUGIN_VERSION as _VERSION,
+    UNKNOWN_VERSION as _UNKNOWN_VERSION,
+    read_plugin_version as _read_plugin_version,  # noqa: F401 — nom utilisé par les tests
+)
 
 # Résoudre le répertoire data/ relatif au daemon (data/ est un sibling de resources/)
 _DAEMON_DATA_DIR = os.path.normpath(os.path.join(_DAEMON_DIR, "..", "..", "data"))
 
-# plugin_info/info.json et VERSION sont à la racine du plugin, relatifs au daemon
+# VERSION est à la racine du plugin, relatif au daemon
 # (même pattern que _DAEMON_DATA_DIR ci-dessus).
-_PLUGIN_INFO_PATH = os.path.normpath(os.path.join(_DAEMON_DIR, "..", "..", "plugin_info", "info.json"))
 _VERSION_FILE_PATH = os.path.normpath(os.path.join(_DAEMON_DIR, "..", "..", "VERSION"))
 
-_UNKNOWN_VERSION = "inconnu"
-
 _LOGGER = logging.getLogger(__name__)
-
-
-def _read_plugin_version(info_json_path: str = _PLUGIN_INFO_PATH) -> str:
-    """Read ``pluginVersion`` from plugin_info/info.json.
-
-    Falls back to ``_UNKNOWN_VERSION`` if the file is absent, unreadable, not
-    valid JSON, or valid JSON whose root is not an object (e.g. a list or a
-    string) — the daemon must never crash on a missing/corrupt file.
-    """
-    try:
-        with open(info_json_path, "r", encoding="utf-8") as fh:
-            info = json.load(fh)
-        if not isinstance(info, dict):
-            return _UNKNOWN_VERSION
-        return str(info.get("pluginVersion", _UNKNOWN_VERSION))
-    except (OSError, ValueError):
-        return _UNKNOWN_VERSION
 
 
 def _read_deploy_sha(version_file_path: str = _VERSION_FILE_PATH) -> str:
@@ -76,7 +60,6 @@ def _read_deploy_sha(version_file_path: str = _VERSION_FILE_PATH) -> str:
         return _UNKNOWN_VERSION
 
 
-_VERSION = _read_plugin_version()
 _DEPLOY_SHA = _read_deploy_sha()
 
 
