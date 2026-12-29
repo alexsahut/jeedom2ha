@@ -9,7 +9,7 @@ const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const G = require('../../desktop/js/jeedom2ha_guide.js');
-const { plain, phpAvailable } = require('./helpers/page_b_harness');
+const { plain, phpAvailable, SCENE } = require('./helpers/page_b_harness');
 const { startGuide } = require('./helpers/guide_harness');
 const { createUi } = require('./helpers/ui_harness');
 
@@ -185,7 +185,8 @@ describe('Lot 1 — revue PR #391 : publication réussie, installation connue', 
     assert.equal(G.publishedOk(Object.assign({}, FAILED, zero), null, {}), false, 'échec MQTT total : 0 et « echec »');
     assert.equal(G.publishedOk(Object.assign({}, UP, zero), null, {}), false);
     assert.equal(G.publishedOk(Object.assign({}, UP, zero), null, { published: true }), true, 'démon redémarré : mémoire du navigateur');
-    assert.equal(G.publishedOk(Object.assign({}, SYNCED, zero), null, {}), true, 'relecture réussie, rien d’éligible');
+    // Garde inversée : sur un Jeedom vierge, la relecture « boot » réussit avec 0 équipement ; elle ne prouve aucune publication.
+    assert.equal(G.publishedOk(Object.assign({}, SYNCED, zero), null, {}), false, 'relecture réussie, 0 publié');
     // Relais PHP getBridgeStatus, démon injoignable : ha et publication à null → item masqué, aucun compteur.
     const relayDown = { daemon: false, broker: { state: 'unknown' }, derniere_synchro_terminee: null, ha: null, publication: null, derniere_operation_resultat: 'aucun' };
     assert.equal(G.haBarItem(relayDown).visible, false);
@@ -238,6 +239,74 @@ describe('Lot 1 — shouldShow', () => {
   it('rien avant la première lecture des états (pas d’éclair au chargement)', () => {
     assert.equal(G.shouldShow(STOPPED, null, {}), false);
     assert.equal(G.shouldShow(undefined, { kind: 'unavailable' }, {}), false);
+  });
+});
+
+describe('Premier démarrage — relecture « boot » réussie avec 0 publié (Jeedom vierge)', () => {
+  const counted = (n, scenarios) => ({ publication: { equipments_published: n, entities_published: n, scenarios_published: scenarios || 0 } });
+  const BOOT_EMPTY = Object.assign({}, SYNCED, counted(0));
+  const EMPTY = { jeedom_equipments: 0, read: true, published: 0, blocked: 0, to_apply: 0, other: 0, excluded: 0, total: 0 };
+  const BLOCKED = Object.assign({}, EMPTY, { jeedom_equipments: 3, blocked: 2, other: 1, total: 3 });
+  const EXCLUDED = Object.assign({}, EMPTY, { jeedom_equipments: 3, other: 3, excluded: 2, total: 3 });
+
+  it('0 équipement, ou équipements non publiés : le guide s’ouvre seul, l’installation n’est pas « connue »', () => {
+    assert.equal(G.knownInstall(BOOT_EMPTY, EMPTY, {}), false);
+    assert.equal(G.shouldShow(BOOT_EMPTY, READ_OK, {}, EMPTY), true);
+    assert.equal(G.shouldShow(BOOT_EMPTY, READ_OK, {}, BLOCKED), true);
+    const partial = Object.assign({}, BOOT_EMPTY, { derniere_operation_resultat: { resultat: 'partiel', intention: 'sync' } });
+    assert.equal(G.shouldShow(partial, READ_OK, {}, BLOCKED), true);
+  });
+
+  it('jamais : installation connue, « Ne plus afficher », guide terminé, compteur absent (vieux démon)', () => {
+    [{ known: true }, { published: true }, { dismissed: true }, { finished: true }].forEach((local) => {
+      assert.equal(G.shouldShow(BOOT_EMPTY, READ_OK, local, EMPTY), false, JSON.stringify(local));
+    });
+    assert.equal(G.shouldShow(SYNCED, READ_OK, {}, EMPTY), false, 'compteur absent : comportement d’avant');
+    assert.equal(G.shouldShow(Object.assign({}, SYNCED, counted(4)), READ_OK, {}, BLOCKED), false);
+    assert.equal(G.shouldShow(Object.assign({}, SYNCED, counted(0, 2)), READ_OK, {}, EXCLUDED), false, 'des scénarios sont publiés');
+  });
+
+  it('tout exclu : un choix déjà fait, pas de guide ; pas encore lu : on attend la lecture des états', () => {
+    assert.equal(G.shouldShow(BOOT_EMPTY, READ_OK, {}, EXCLUDED), false);
+    assert.equal(G.shouldShow(BOOT_EMPTY, { kind: 'unavailable' }, {}, { jeedom_equipments: 3, read: false }), false);
+    const removed = Object.assign({}, BOOT_EMPTY, { derniere_operation_resultat: { resultat: 'succes', intention: 'supprimer' } });
+    assert.equal(G.shouldShow(removed, READ_OK, {}, BLOCKED), false, '« Supprimer tout » voulu par l’utilisateur');
+  });
+
+  it('démon qui vient de démarrer, relecture « boot » pas finie : pas d’éclair ; au-delà d’une minute, le guide s’ouvre', () => {
+    const young = (uptime, broker) => Object.assign({}, UP, counted(0), { demon: { uptime }, broker: { state: broker || 'connected' } });
+    ['connected', 'connecting', 'disconnected'].forEach((broker) => {
+      assert.equal(G.shouldShow(young(8, broker), NEVER, {}, BLOCKED), false, broker);
+      assert.equal(G.shouldShow(young(90, broker), NEVER, {}, BLOCKED), true, broker);
+    });
+    assert.equal(G.shouldShow(Object.assign({}, BOOT_EMPTY, { demon: { uptime: 8 } }), READ_OK, {}, EMPTY), true, 'relecture finie : tout de suite');
+  });
+
+  it('étape 4 : jamais « Fait » à 0 publié ; Jeedom vide ou rien de publié, elle le dit', () => {
+    const empty = G.computeSteps(BOOT_EMPTY, READ_OK, EMPTY, { haSeen: true, choice: true });
+    assert.deepEqual(states(empty), ['done', 'done', 'done', 'error']);
+    assert.equal(plain(empty.steps[3].short), 'Aucun équipement dans Jeedom');
+    assert.equal(empty.complete, false);
+    const blocked = G.computeSteps(BOOT_EMPTY, READ_OK, BLOCKED, { haSeen: true, choice: true });
+    assert.equal(blocked.steps[3].state, 'error');
+    assert.equal(plain(blocked.steps[3].short), 'Aucun équipement publié');
+    assert.equal(G.computeSteps(BOOT_EMPTY, READ_OK, EMPTY, {}).steps[2].done, false, 'choix non fait');
+  });
+
+  maybe('réel — Jeedom vierge : guide ouvert seul, rien mémorisé ; jamais par-dessus une vue ouverte par l’adresse', () => {
+    const run = (canAutoShow) => {
+      const ui = startGuide({ canAutoShow, page: { scene: Object.assign({}, SCENE, { eqlogics: {} }) } });
+      assert.equal(ui.page.snapshot().view.overview.total, 0);
+      ui.guide.onStatus(BOOT_EMPTY);
+      return ui;
+    };
+    const ui = run(true);
+    assert.match(ui.text('#j2ha_v2_guide'), /Bienvenue dans jeedom2ha/);
+    assert.equal(ui.storage.data[G.STORAGE_KEYS.known], undefined);
+    assert.equal(ui.storage.data[G.STORAGE_KEYS.published], undefined);
+    ui.guide.onStatus(Object.assign({}, SYNCED, counted(2)));
+    assert.equal(ui.text('#j2ha_v2_guide'), '', 'publié : le guide se retire');
+    assert.equal(run(false).text('#j2ha_v2_guide'), '');
   });
 });
 

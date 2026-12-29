@@ -114,7 +114,7 @@ fi
 # --- Defaults ---
 JEEDOM_BOX_HOST="${JEEDOM_BOX_HOST:-}"
 # Utilisateur SSH : pas de connexion root directe sur Jeedom standard.
-# Utiliser un user avec sudo NOPASSWD (ex: asahut).
+# Utiliser un user avec sudo NOPASSWD (ex: dev).
 JEEDOM_BOX_USER="${JEEDOM_BOX_USER:-clawcode}"
 JEEDOM_BOX_PORT="${JEEDOM_BOX_PORT:-22}"
 JEEDOM_BOX_PATH="${JEEDOM_BOX_PATH:-/var/www/html/plugins/jeedom2ha}"

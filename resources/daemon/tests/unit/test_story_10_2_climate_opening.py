@@ -75,7 +75,7 @@ def _thermostat_eq(
 # ---------------------------------------------------------------------------
 
 def test_climate_mapper_nominal_with_temperature():
-    eq = _thermostat_eq(5100, "Thermostat chambre Arthur", with_temperature=True)
+    eq = _thermostat_eq(5100, "Thermostat chambre Nord", with_temperature=True)
 
     mapping = ClimateMapper().map(eq, _snapshot(eq))
 
@@ -85,7 +85,7 @@ def test_climate_mapper_nominal_with_temperature():
     assert mapping.reason_code == "climate_thermostat_setpoint"
     assert mapping.jeedom_eq_id == 5100
     assert mapping.ha_unique_id == "jeedom2ha_eq_5100"
-    assert mapping.ha_name == "Thermostat chambre Arthur"
+    assert mapping.ha_name == "Thermostat chambre Nord"
     assert isinstance(mapping.capabilities, ClimateCapabilities)
     assert mapping.capabilities.has_setpoint is True
     assert mapping.capabilities.has_current_temperature is True
@@ -113,8 +113,8 @@ def test_climate_mapper_nominal_setpoint_only():
 
 def test_climate_mapper_nominal_seven_thermostats():
     names = [
-        "Thermostat chambre Arthur",
-        "Thermostat chambre Margaux",
+        "Thermostat chambre Nord",
+        "Thermostat chambre Sud",
         "Thermostat chambre parent",
         "Thermostat Galerie",
         "Thermostat RDC",

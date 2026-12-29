@@ -11,12 +11,13 @@
 #   motif sans "/" final : fnmatch sur le nom de fichier (sans "/") ou sur le chemin complet.
 #
 # Dérivé de .rsync-plugin-deploy.filter (déploiement box) avec des divergences documentées :
-#   1. docs/fr_FR/ est INCLUS (changelog + documentation référencés par plugin_info/info.json) ;
+#   1. docs/fr_FR/ et docs/en_US/ sont INCLUS (changelog + documentation référencés par plugin_info/info.json) ;
 #   2. CLAUDE.md, .gitignore, .rsync-plugin-deploy.filter sont EXCLUS (fichiers de dev).
 # tests/test_market_package.py vérifie que le reste reste aligné.
 
-# --- Divergence : docs/fr_FR/ est livré, le reste de docs/ non ---
+# --- Divergence : docs/fr_FR/ et docs/en_US/ sont livrés, le reste de docs/ non ---
 include docs/fr_FR/
+include docs/en_US/
 exclude docs/
 
 # --- Exclusions alignées sur .rsync-plugin-deploy.filter ---
@@ -48,6 +49,8 @@ exclude pyproject.toml
 exclude Makefile
 exclude README.md
 exclude README.en.md
+exclude CONTRIBUTING.md
+exclude SECURITY.md
 
 # --- Fichiers de dev exclus du paquet (divergence #2 vs .rsync-plugin-deploy.filter) ---
 exclude CLAUDE.md
@@ -88,6 +91,8 @@ require resources/daemon/export/decision_export.py
 require docs/fr_FR/changelog.md
 require docs/fr_FR/changelog_beta.md
 require docs/fr_FR/index.md
+require docs/en_US/index.md
+require docs/en_US/installation-github.md
 
 # --- Option 1 (protection de branche) : fichiers conservés sur beta/stable EN PLUS du
 #     paquet, pour que la PR release/vX.Y.Z -> beta puisse satisfaire un check requis.

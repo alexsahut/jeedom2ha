@@ -665,10 +665,17 @@ try {
       // Story A1 (audit) : test de connexion au broker, indépendant de la taille du parc
       // (le démon borne lui-même la connexion à 5 s) → budget court fixe conservé, pas de
       // deadline_s ni de plafond de lissage.
+      $startedAt = microtime(true);
       $result = jeedom2ha::callDaemon('/action/mqtt_test', $params, 'POST', JEEDOM2HA_RELAY_BUDGET_SHORT_S);
       if ($result === null) {
-        log::add('jeedom2ha', 'error', '[MQTT] Le démon n\'a pas répondu au test de connexion (timeout 15s)');
-        throw new Exception(__('Le démon ne répond pas (timeout API) — vérifiez qu\'il est bien démarré dans l\'onglet Santé', __FILE__));
+        $durationS = microtime(true) - $startedAt;
+        $probe = @fsockopen('127.0.0.1', intval(config::byKey('daemonApiPort', 'jeedom2ha', '55080')), $errno, $errstr, 1);
+        if ($probe !== false) {
+          fclose($probe);
+        }
+        $failure = jeedom2ha_mqtt_test_failure($probe !== false, $durationS, JEEDOM2HA_RELAY_BUDGET_SHORT_S);
+        log::add('jeedom2ha', $failure['code'] === JEEDOM2HA_DAEMON_STOPPED_CODE ? 'warning' : 'error', '[MQTT] ' . $failure['log']);
+        throw new Exception(__($failure['message'], __FILE__), $failure['code']);
       }
       log::add('jeedom2ha', 'debug', '[MQTT] Résultat du test de connexion : ' . json_encode($result));
       ajax::success($result);

@@ -9,7 +9,7 @@
 #
 # Cible SSH configurable par variable d'environnement, même mécanisme que
 # scripts/deploy-to-box.sh : JEEDOM_BOX_HOST (obligatoire), JEEDOM_BOX_USER
-# (défaut : asahut), JEEDOM_BOX_PORT (défaut : 22), JEEDOM_BOX_PATH (défaut :
+# (défaut : dev), JEEDOM_BOX_PORT (défaut : 22), JEEDOM_BOX_PATH (défaut :
 # /var/www/html/plugins/jeedom2ha). Un `.env` à la racine du repo est chargé
 # s'il existe, comme dans deploy-to-box.sh.
 #

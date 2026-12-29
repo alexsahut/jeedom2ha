@@ -39,7 +39,7 @@ afin de pouvoir piloter la pompe de filtration piscine depuis HA au lieu qu'elle
 **Then** `FAN_ON`/`FAN_OFF` sont résolus dans la table de lookup on/off (symétrique à l'ajout historique de `SWITCH_ON`/`SWITCH_OFF` en Story 10.7) — sans quoi la commande échoue en `missing_action_command`
 
 **AC6 — Gate terrain : eq67/cmd382 pilotable en switch sur box réelle**
-**Given** le déploiement sur box réelle (192.168.1.21) avec la généralisation `family="FAN"` active
+**Given** le déploiement sur box réelle (192.0.2.21) avec la généralisation `family="FAN"` active
 **When** le gate terrain est exécuté (`deploy-to-box.sh --cleanup-discovery --restart-daemon`)
 **Then** eq67/cmd382 (pompe filtration) apparaît en `switch` MQTT HA avec un état non-`unknown`
 **And** aucune régression n'est observée sur les switches existants (eq554, eq583, eq628 — cf. historique Story 11.2/11.3)
@@ -96,7 +96,7 @@ Le trio est structurellement complet, **mais les noms de commande ne partagent a
 
 **Second déploiement (succès)** : après correctif + suite complète re-vérifiée (10/10 tests story 14.1 PASS, 1456 passed / 24 échecs pré-existants identiques sur la suite globale), redéploiement via `deploy-to-box.sh --cleanup-discovery --restart-daemon` → `Deploy complete.`
 
-**Preuve MQTT (box réelle 192.168.1.21)** :
+**Preuve MQTT (box réelle 192.0.2.21)** :
 ```
 homeassistant/switch/jeedom2ha_67_382/config {"name": "Filtration", "unique_id": "jeedom2ha_eq_67_cmd_382",
   "object_id": "jeedom2ha_67_382", "command_topic": "jeedom2ha/67/382/set", "payload_on": "ON", "payload_off": "OFF",
@@ -187,7 +187,7 @@ claude-sonnet-5 (clawcode agent)
 - 2026-07-04 : Task 3 — `sync/command.py::_translate_command` : ajout de `FAN_ON`/`FAN_OFF` dans la résolution de commande on/off (aux côtés de `LIGHT_ON/ENERGY_ON/SWITCH_ON/SET_ON` et symétrique OFF).
 - 2026-07-04 : Task 4 — `test_story_14_1_fan_switch_family.py` créé (8 tests, 8 PASS) : trio FAN nominal, topics dérivés du cmd_id, trio FAN incomplet → aucun switch, non-régression trio SWITCH historique, groupes mixtes SWITCH+FAN sur le même eqLogic → 2 mappings indépendants, anti-doublon binary_sensor (FAN_STATE consommé par le switch non republié), routage commande HA→Jeedom FAN_ON/FAN_OFF. Suite complète : `python3 -m pytest tests/ resources/daemon/tests/ -q` → 1454 passed (+8 nouveaux), 24 échecs pré-existants confirmés identiques avant/après le changement via `git stash` (dépendance externe `jeedomdaemon` absente localement, non liés à cette story).
 - 2026-07-04 : Aucune modification de `mapping/registry.py` ni de `discovery/publisher.py` n'a été nécessaire — le publisher switch existant est générique par `ha_entity_type="switch"` et ne connaît pas la notion de `family`.
-- 2026-07-04 : Gate terrain (Task 0/Task 5) exécuté sur box réelle 192.168.1.21. Premier déploiement : régression détectée — cmd382 restait publié en `binary_sensor` malgré le code Task 1-4. Diagnostic via requête SQL directe sur la table `cmd` de la box (`generic_type` réel de cmd382/388/389) : le trio FAN_STATE/FAN_ON/FAN_OFF est structurellement complet mais ses noms ("Filtration"/"Actif"/"Auto") ne partagent aucun préfixe commun, contrairement à tous les cas des tests unitaires initiaux — `_switch_group_key` ne pouvait donc jamais les regrouper. Correctif : fallback single-trio-per-family ajouté dans `switch.py::_group_switch_cmds` et `binary_sensor.py::_switch_readback_cmd_ids`, appliqué quand le groupement par nom ne trouve aucun groupe complet pour une famille et qu'il existe exactement 1 STATE + 1 ON + 1 OFF non groupés pour cette famille. 2 tests de régression ajoutés reproduisant exactement la topologie réelle (10/10 tests story PASS, 1456 passed sur la suite complète, 24 échecs pré-existants inchangés). Second déploiement : `Deploy complete.`, MQTT confirme `homeassistant/switch/jeedom2ha_67_382/config` avec état `ON`, zéro régression sur eq583/eq628. AC6 : PASS.
+- 2026-07-04 : Gate terrain (Task 0/Task 5) exécuté sur box réelle 192.0.2.21. Premier déploiement : régression détectée — cmd382 restait publié en `binary_sensor` malgré le code Task 1-4. Diagnostic via requête SQL directe sur la table `cmd` de la box (`generic_type` réel de cmd382/388/389) : le trio FAN_STATE/FAN_ON/FAN_OFF est structurellement complet mais ses noms ("Filtration"/"Actif"/"Auto") ne partagent aucun préfixe commun, contrairement à tous les cas des tests unitaires initiaux — `_switch_group_key` ne pouvait donc jamais les regrouper. Correctif : fallback single-trio-per-family ajouté dans `switch.py::_group_switch_cmds` et `binary_sensor.py::_switch_readback_cmd_ids`, appliqué quand le groupement par nom ne trouve aucun groupe complet pour une famille et qu'il existe exactement 1 STATE + 1 ON + 1 OFF non groupés pour cette famille. 2 tests de régression ajoutés reproduisant exactement la topologie réelle (10/10 tests story PASS, 1456 passed sur la suite complète, 24 échecs pré-existants inchangés). Second déploiement : `Deploy complete.`, MQTT confirme `homeassistant/switch/jeedom2ha_67_382/config` avec état `ON`, zéro régression sur eq583/eq628. AC6 : PASS.
 
 ## Dev Story — Statut
 

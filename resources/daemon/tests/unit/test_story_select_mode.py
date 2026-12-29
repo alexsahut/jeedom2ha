@@ -531,7 +531,8 @@ async def _project(aiohttp_client):
 @pytest.mark.asyncio
 async def test_existing_installation_only_gains_selects(aiohttp_client):
     """Ligne de base capturée sur le correctif fix/switch-appariement-etat (b81d81d), même scène, formes réelles comprises."""
-    base = json.loads(BASELINE_PATH.read_text(encoding="utf-8"))
+    from resources.daemon.tests.unit.reference_version import load_reference
+    base = load_reference(BASELINE_PATH)
     _app, _cli, now = await _project(aiohttp_client)
     assert len(base["entities"]) > 80, "scène trop pauvre pour être une preuve"
     changed = {u for u in set(base["entities"]) | set(now["entities"])

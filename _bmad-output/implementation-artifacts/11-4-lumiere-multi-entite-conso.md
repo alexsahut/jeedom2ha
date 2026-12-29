@@ -32,7 +32,7 @@ plus silencieusement skippées et que leur consommation remonte dans Home Assist
 5. **AC5 — Cycle de vie domain-aware.** La dépublication d'un tel eqLogic nettoie **tous** les topics
    discovery secondaires (light + sensors), sans ghost HA (hérité Story 11.1.bis / 11.2).
 6. **AC6 — Golden + gate terrain.** Golden corpus (`expected_sync_snapshot.json`) réaligné pour les
-   eqLogic light+conso (dont eq 457) : de skippé → `light` + `sensor(s)`. Gate terrain box 192.168.1.21
+   eqLogic light+conso (dont eq 457) : de skippé → `light` + `sensor(s)`. Gate terrain box 192.0.2.21
    (eq 457) : `light` + `sensor` W + `sensor` kWh visibles sous device commun ; suite unitaire 0 régression.
 
 ## Tasks / Subtasks
@@ -74,11 +74,11 @@ plus silencieusement skippées et que leur consommation remonte dans Home Assist
         eqLogic light+conso (dont eq 457) : skippé → light + sensor(s). Vérifier le test de non-régression golden.
 
 - [x] Task 5 — Gate terrain (AC6)
-  - [x] Rejouer sur box 192.168.1.21 via `scripts/deploy-to-box.sh --cleanup-discovery --restart-daemon` → `Deploy complete.`
+  - [x] Rejouer sur box 192.0.2.21 via `scripts/deploy-to-box.sh --cleanup-discovery --restart-daemon` → `Deploy complete.`
   - [x] Preuves : eq 457 publie `light` + `sensor` W (`state_class measurement`) + `sensor` kWh
         (`state_class total_increasing`) sous device commun `jeedom2ha_457` ; états MQTT non-unknown.
 
-    **Discovery (retained MQTT, box 192.168.1.21) :**
+    **Discovery (retained MQTT, box 192.0.2.21) :**
     - `homeassistant/light/jeedom2ha_457/config` — `unique_id: jeedom2ha_eq_457`, dimmer (brightness),
       `device.identifiers: ["jeedom2ha_457"]`, `via_device: jeedom2ha_bridge`.
     - `homeassistant/sensor/jeedom2ha_457_4104/config` — "Puissance", `device_class: power`,
@@ -173,7 +173,7 @@ claude-opus-4-8 (BMAD dev-story, TDD RED→GREEN→REFACTOR)
 - **AC6 (golden)** : eq 457 (Fibaro Dimmer type) ajouté au corpus (58→59 eqLogics) ; snapshot réaligné :
   eq 457 passe de skippé → `light` primaire `probable` (`is_valid: true`, pipeline step 5). Corpus shape
   bumpé 58→59 + `assert 457 in eq_ids`.
-- **AC6 (gate terrain)** : ✅ PASS — box 192.168.1.21, `deploy-to-box.sh --cleanup-discovery --restart-daemon`
+- **AC6 (gate terrain)** : ✅ PASS — box 192.0.2.21, `deploy-to-box.sh --cleanup-discovery --restart-daemon`
   → `Deploy complete.`. eq 457 (Fibaro Dimmer réel) publie `light/jeedom2ha_457` (dimmer) + `sensor` Puissance
   (`power`/`W`/`measurement`) + `sensor` Consommation (`energy`/`kWh`/`total_increasing`), tous sous device
   commun `identifiers:["jeedom2ha_457"]`. États MQTT non-unknown (availability `online`, 0 W, 27.7 kWh).
@@ -203,7 +203,7 @@ claude-opus-4-8 (BMAD dev-story, TDD RED→GREEN→REFACTOR)
 
 - 2026-07-19 — Story 11.4 implémentée (dev-story, TDD). Light mesureur actionnable → multi-entité
   light + sensor(s) power/energy sous device commun. Statut `in-progress` → `review`.
-- 2026-07-19 — Gate terrain AC6 exécuté et PASS sur box 192.168.1.21 (eq 457 réel : light + power W +
+- 2026-07-19 — Gate terrain AC6 exécuté et PASS sur box 192.0.2.21 (eq 457 réel : light + power W +
   energy kWh sous device commun, états MQTT non-unknown). Prêt pour `code-review`.
 - 2026-07-19 — code-review PASS (0 High/Medium). Correctif LOW-1 : mapping explicite `ENERGY_POWER`
   dans `_SENSOR_GENERIC_TYPE_MAP` + test dédié. Statut `review` → `done`.

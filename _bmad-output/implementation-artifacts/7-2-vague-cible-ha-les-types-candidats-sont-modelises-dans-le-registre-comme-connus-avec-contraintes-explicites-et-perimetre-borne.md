@@ -246,7 +246,7 @@ GPT-5 Codex — 2026-04-25
 
 ### Debug Log References
 
-- Préflight Git : worktree dédié `/Users/alexandre/Dev/jeedom/plugins/jeedom2ha-story-pe-7.2`, branche `story/pe-7.2-wave-registry`, working tree clean avant implémentation.
+- Préflight Git : worktree dédié `/Users/dev/Dev/jeedom/plugins/jeedom2ha-story-pe-7.2`, branche `story/pe-7.2-wave-registry`, working tree clean avant implémentation.
 - RED : `python3 -m pytest resources/daemon/tests/unit/test_story_7_2_wave_registry.py` → échec attendu `ImportError: cannot import name 'SensorCapabilities'`.
 - GREEN ciblé : `python3 -m pytest resources/daemon/tests/unit/test_story_7_2_wave_registry.py` → 13 passed.
 - Non-régression ciblée : `python3 -m pytest resources/daemon/tests/unit/test_ha_component_registry.py resources/daemon/tests/unit/test_step3_validate_projection.py` → 20 passed.
@@ -289,7 +289,7 @@ GPT-5 Codex — 2026-04-25
 
 ### Préflight Git
 - Branche active : `story/pe-7.2-wave-registry` ✅
-- Worktree dédié : `/Users/alexandre/Dev/jeedom/plugins/jeedom2ha-story-pe-7.2` ✅
+- Worktree dédié : `/Users/dev/Dev/jeedom/plugins/jeedom2ha-story-pe-7.2` ✅
 - `main` non modifié (working tree clean dans le worktree principal) ✅
 - File List vs `git status` : 100% concordant (4 modif + 1 nouveau = 5 entrées) ✅
 

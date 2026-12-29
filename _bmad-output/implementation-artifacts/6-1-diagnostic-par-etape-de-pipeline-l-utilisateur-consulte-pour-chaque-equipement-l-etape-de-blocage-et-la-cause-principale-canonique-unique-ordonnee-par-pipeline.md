@@ -328,7 +328,7 @@ Gate terrain **bloquant avant `done`** :
 ### Gate terrain — Validation UX/UI réelle — Story 6.1
 
 **Date** : 2026-04-21
-**Environnement** : box Jeedom `192.168.1.21` (broker Mosquitto local `127.0.0.1:1883` ; port `1884` utilisé temporairement pour simulation contrôlée du step 5 failed, restauré en fin de test).
+**Environnement** : box Jeedom `192.0.2.21` (broker Mosquitto local `127.0.0.1:1883` ; port `1884` utilisé temporairement pour simulation contrôlée du step 5 failed, restauré en fin de test).
 **Branche testée** : `pe-6.1-diagnostic-pipeline-step`
 **Distribution d'étapes observée** : step 1 = 197 / step 2 = 38 / step 3 = 10 / step 4 = 3 / step 5 = 30 (total 278 eq, 99 in_scope, 30 publiés).
 **Méthode** : gate terrain guidé test par test (SM / QA terrain), un seul test proposé à la fois, retour utilisateur obligatoire avant test suivant.
@@ -391,7 +391,7 @@ claude-sonnet-4-6 (Claude Code)
 - **Helpers** : `isStep5Failed` et `getCanonicalDiagnosticCause` ajoutés dans `jeedom2ha_diagnostic_helpers.js` — purs, testables en Node.js.
 - **Tests backend** : `test_story_6_1_pipeline_step_diagnostic.py` — 10 tests (steps 1-5, I7, non-régression contrat historique). 436/436 pytest PASS.
 - **Tests JS** : `test_story_6_1_pipeline_step.node.test.js` — 14 tests (AC1/AC2/AC4/AC5, I7). 189/189 JS PASS.
-- **Gate terrain** : Task 0 et Task 8 exécutés le 2026-04-21 sur box Jeedom `192.168.1.21`. Gate guidé test par test (SM / QA terrain). Verdict terrain : **PASS**. 5 cas testés couvrant steps 2, 3, 4, 5 success, 5 failed. `step 5 failed` validé via cas contrôlé (bascule `mqttPort` temporaire, restaurée). Observation UX non bloquante remontée pour 6.2/6.3 (libellé "Mapping ambigu" identique aux steps 3 et 4 — le stepper reste le facteur différenciant). Détails et `eq_id` consignés dans la section "Gate terrain — Validation UX/UI réelle".
+- **Gate terrain** : Task 0 et Task 8 exécutés le 2026-04-21 sur box Jeedom `192.0.2.21`. Gate guidé test par test (SM / QA terrain). Verdict terrain : **PASS**. 5 cas testés couvrant steps 2, 3, 4, 5 success, 5 failed. `step 5 failed` validé via cas contrôlé (bascule `mqttPort` temporaire, restaurée). Observation UX non bloquante remontée pour 6.2/6.3 (libellé "Mapping ambigu" identique aux steps 3 et 4 — le stepper reste le facteur différenciant). Détails et `eq_id` consignés dans la section "Gate terrain — Validation UX/UI réelle".
 
 ### File List
 
@@ -413,7 +413,7 @@ claude-sonnet-4-6 (Claude Code)
   - Helpers : `isStep5Failed`, `getCanonicalDiagnosticCause` dans `jeedom2ha_diagnostic_helpers.js`
   - Tests : 10 pytest + 14 JS — 436/436 pytest PASS, 189/189 JS PASS, zéro régression
   - Gate terrain (Tasks 0 et 8) : en attente de validation sur box Jeedom — bloquant avant `done`
-- **2026-04-21** : Gate terrain validé (claude-opus-4-7 en SM / QA terrain, box Jeedom `192.168.1.21`)
+- **2026-04-21** : Gate terrain validé (claude-opus-4-7 en SM / QA terrain, box Jeedom `192.0.2.21`)
   - 5 cas testés : steps 2 (`Buanderie/capteur`), 3 (`Garage/CHACON_porte-garage`), 4 (`terrasse/lames pergola (virt)` eq_id 380), 5 success (`buanderie plafond`), 5 failed (`buanderie plafond` eq_id 391 cas contrôlé)
   - AC1/AC2/AC4/AC5/I7 validés ; AC3 couvert par stepper visible + tests automatisés
   - Simulation step 5 failed : bascule temporaire `mqttPort 1883 → 1884` via `config::save`, restart daemon, sync, observation deux blocs UI, restauration complète (`failed_publish=0` vérifié post-restore)

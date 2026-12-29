@@ -21,7 +21,8 @@ function diffAgainstMain(file) {
   }
   return null;
 }
-const removedLines = (diff) => diff.split('\n').filter((l) => l.startsWith('-') && !l.startsWith('---'));
+const { withoutNeutralized } = require('./helpers/git_base');
+const removedLines = (diff) => withoutNeutralized(diff).split('\n').filter((l) => l.startsWith('-') && !l.startsWith('---'));
 
 test('25.3 gate — le parcours page-principale-b passe le garde-fou du lanceur et est valide', async () => {
   const { loadParcours, isValidParcours } = await import(gate('run-gate.mjs'));
@@ -49,7 +50,7 @@ test('25.3 gate — la politique ne change pas d’action autorisée : getEquipm
   const diff = diffAgainstMain('tests/e2e/gate/lib/policy.mjs');
   if (diff !== null) assert.deepEqual(removedLines(diff), [], 'policy.mjs : aucune ligne retirée ou modifiée');
   const base = { method: 'POST', resourceType: 'xhr', headers: { 'content-type': 'application/x-www-form-urlencoded' } };
-  const url = 'https://domobox.famille-sahut.fr/plugins/jeedom2ha/core/ajax/jeedom2ha.ajax.php';
+  const url = 'https://domobox.example.org/plugins/jeedom2ha/core/ajax/jeedom2ha.ajax.php';
   for (const postData of ['action=getEquipmentStates', 'action=getEquipmentStates&refresh=1']) {
     assert.equal(policy.classifyRequest({ ...base, url, postData }, {}).verdict, 'read', postData);
   }

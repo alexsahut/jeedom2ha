@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: "Documentation"
+    url: https://github.com/alexsahut/jeedom2ha/blob/main/docs/fr_FR/index.md
+    about: "Installation, configuration et dépannage. / Installation, configuration and troubleshooting (in French)."

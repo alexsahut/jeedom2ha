@@ -23,6 +23,7 @@ from models.availability import (
     scenario_entity_availability,
 )
 from models.mapping import MappingResult
+from models.plugin_version import PLUGIN_VERSION as _SW_VERSION, UNKNOWN_VERSION
 from models.topology import TopologySnapshot
 from sync.readback import (
     CHANNEL_BRIGHTNESS,
@@ -49,8 +50,6 @@ from mapping.climate import (  # Story 24.15
 
 _LOGGER = logging.getLogger(__name__)
 
-_SW_VERSION = "0.2.0"
-
 # Story 22.4 — appareil du pont, cible du ``via_device`` de chaque appareil publié.
 BRIDGE_DEVICE_ID = "jeedom2ha_bridge"
 BRIDGE_DEVICE_NAME = "Jeedom (jeedom2ha)"
@@ -58,8 +57,6 @@ BRIDGE_DEVICE_MANUFACTURER = "jeedom2ha"
 BRIDGE_DEVICE_MODEL = "Pont Jeedom → Home Assistant"
 BRIDGE_STATUS_UNIQUE_ID = "jeedom2ha_bridge_status"
 BRIDGE_STATUS_NAME = "État du pont"
-# Valeur sentinelle de main._read_plugin_version quand la version est illisible.
-_UNKNOWN_PLUGIN_VERSION = "inconnu"
 
 
 class DiscoveryPublisher:
@@ -556,7 +553,7 @@ class DiscoveryPublisher:
             "model": BRIDGE_DEVICE_MODEL,
         }
         version = str(plugin_version or "").strip()
-        if version and version != _UNKNOWN_PLUGIN_VERSION:
+        if version and version != UNKNOWN_VERSION:
             device["sw_version"] = version
 
         payload = {

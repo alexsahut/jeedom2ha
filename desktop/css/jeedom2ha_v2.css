@@ -596,7 +596,8 @@
 .j2ha-v3-verdict:empty { display: none; }
 .j2ha-v3-verdict { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .j2ha-v3-verdict[data-kind="ok"] { color: var(--j2ha-ok); font-weight: 600; }
-.j2ha-v3-verdict[data-kind="unverified"] { color: var(--j2ha-neutral); }
+.j2ha-v3-verdict[data-kind="unverified"],
+.j2ha-v3-verdict[data-kind="empty"] { color: var(--j2ha-neutral); }
 .j2ha-v3-verdict-q {
   display: inline-flex;
   align-items: center;

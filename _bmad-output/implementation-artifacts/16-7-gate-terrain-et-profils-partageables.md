@@ -7,14 +7,14 @@ Status: done
 ## Story
 
 En tant que mainteneur,
-je veux valider la chaîne d'overrides sur un corpus terrain réel (box `192.168.1.21`) et préparer l'export/import de profils d'overrides anonymisables,
+je veux valider la chaîne d'overrides sur un corpus terrain réel (box `192.0.2.21`) et préparer l'export/import de profils d'overrides anonymisables,
 afin de transformer la configurabilité `pe-epic-16` en avantage marketplace durable, sans jamais casser la config Homebridge existante ni le `generic_type` Jeedom natif.
 
 ## Acceptance Criteria
 
 **Bloc A — Gate terrain (validation de la chaîne 16.1→16.6 sur box réelle)**
 
-1. **AC1 — Trois familles réelles validées avec overrides HA locaux.** Étant donné la vague 16a (backend 16.1→16.4) + 16b (UI 16.5, preview 16.6) implémentée et déployée sur la box `192.168.1.21`, quand le gate terrain est exécuté, alors **au moins trois familles d'équipements réelles distinctes** sont validées de bout en bout avec : (a) override HA local appliqué et persisté dans `ha_overrides.json`, (b) retour au mode automatique (revert commande **et** équipement), (c) diagnostic drill-down commande par commande lisible (Story 16.4). Preuve = topics MQTT discovery observés + réponse des routes `GET /system/mapping_overrides/{eq_id}` avant/après.
+1. **AC1 — Trois familles réelles validées avec overrides HA locaux.** Étant donné la vague 16a (backend 16.1→16.4) + 16b (UI 16.5, preview 16.6) implémentée et déployée sur la box `192.0.2.21`, quand le gate terrain est exécuté, alors **au moins trois familles d'équipements réelles distinctes** sont validées de bout en bout avec : (a) override HA local appliqué et persisté dans `ha_overrides.json`, (b) retour au mode automatique (revert commande **et** équipement), (c) diagnostic drill-down commande par commande lisible (Story 16.4). Preuve = topics MQTT discovery observés + réponse des routes `GET /system/mapping_overrides/{eq_id}` avant/après.
 
 2. **AC2 — Un override invalide correctement refusé.** Le corpus terrain inclut **au moins un cas d'override incompatible** (type HA cible incompatible avec les capabilities réelles de la commande) qui est **refusé** par `validate_projection()` — pas de bypass, pas de publication MQTT du candidat invalide. Preuve = diagnostic d'échec exposé (verdict existant, aucun nouveau reason_code) + absence de topic discovery pour l'override refusé.
 
@@ -53,7 +53,7 @@ afin de transformer la configurabilité `pe-epic-16` en avantage marketplace dur
   - [x] Subtask 3.1 : Rédiger/compléter la doc FR (onglet HA / jeedom2ha : triptyque natif/override/diagnostic, dry-run, revert commande + équipement, export/import de profils). Cible : `docs/` ou `plugin_info/` selon convention existante du repo.
   - [x] Subtask 3.2 : Réutiliser strictement le vocabulaire produit établi (16.4/16.5) ; aucune nouvelle promesse UX.
 
-- [x] Task 4 — Gate terrain box `192.168.1.21` (AC1→AC4) — DEV/TEST ONLY
+- [x] Task 4 — Gate terrain box `192.0.2.21` (AC1→AC4) — DEV/TEST ONLY
   - [x] Subtask 4.1 : Déployer via `scripts/deploy-to-box.sh` uniquement (mode nominal `--cleanup-discovery --restart-daemon`) ; capturer stats de sync (`total_eq`/`eligible`/`published`) et comparer à la dernière baseline terrain.
   - [x] Subtask 4.2 : Sur **≥3 familles réelles distinctes** : appliquer un override HA local, vérifier le topic discovery résultant, exécuter revert commande **et** revert équipement, vérifier retour au mapping auto. Consigner les topics MQTT observés.
   - [x] Subtask 4.3 : Exécuter **≥1 override invalide** → vérifier refus `validate_projection()` + absence de publication (AC2).
@@ -115,18 +115,18 @@ claude-opus-4-8 (clawcode)
 
 - `python3 -m pytest resources/daemon/tests/unit/test_story_16_7_profiles_export_import.py` → 16 passed.
 - `python3 -m pytest` (suite complète daemon) → 1070 passed (Bloc B), puis **1071 passed** après ajout du test de non-régression cross-type override (`test_story_16_7_cross_type_override_discovery.py`), 0 régression, golden snapshot inchangé.
-- Gate terrain box `192.168.1.21` — 2026-07-17 — daemon log `[SYNC] 500 → AttributeError: 'LightCapabilities' object has no attribute 'device_class'` (bug découvert), corrigé, re-déployé, sync OK (`total_eq=290 eligible=98 published=246`).
-- Gate terrain box `192.168.1.21` — **2026-07-18** — rejeu AC1→AC4 avec preuves consignées (voir « Gate terrain — Preuves » ci-dessous). Daemon `0.2.0` déjà sain (récupéré côté Alexandre après l'incident de bind de port 55081) : **aucun redéploiement, aucun restart daemon** (uptime continu observé), overrides file `ha_overrides.json` vide avant ET après. Tests ciblés 16.7 : `test_story_16_7_profiles_export_import.py` + `test_story_16_7_cross_type_override_discovery.py` → **21 passed**.
+- Gate terrain box `192.0.2.21` — 2026-07-17 — daemon log `[SYNC] 500 → AttributeError: 'LightCapabilities' object has no attribute 'device_class'` (bug découvert), corrigé, re-déployé, sync OK (`total_eq=290 eligible=98 published=246`).
+- Gate terrain box `192.0.2.21` — **2026-07-18** — rejeu AC1→AC4 avec preuves consignées (voir « Gate terrain — Preuves » ci-dessous). Daemon `0.2.0` déjà sain (récupéré côté Alexandre après l'incident de bind de port 55081) : **aucun redéploiement, aucun restart daemon** (uptime continu observé), overrides file `ha_overrides.json` vide avant ET après. Tests ciblés 16.7 : `test_story_16_7_profiles_export_import.py` + `test_story_16_7_cross_type_override_discovery.py` → **21 passed**.
 
 ### Completion Notes List
 
-- **create-story** — 2026-07-17 — Story 16.7 créée à partir du bloc epic pe-epic-16 (epics-projection-engine.md). Statut résultant : `ready-for-dev`. Story terrain détectée (box 192.168.1.21 / deploy-to-box.sh / MQTT discovery) → Task 0 Pre-flight terrain + guardrail terrain injectés. Aucune tâche dev cochée, aucun run dev/terrain exécuté pendant create-story. Ultimate context engine analysis completed - comprehensive developer guide created.
+- **create-story** — 2026-07-17 — Story 16.7 créée à partir du bloc epic pe-epic-16 (epics-projection-engine.md). Statut résultant : `ready-for-dev`. Story terrain détectée (box 192.0.2.21 / deploy-to-box.sh / MQTT discovery) → Task 0 Pre-flight terrain + guardrail terrain injectés. Aucune tâche dev cochée, aucun run dev/terrain exécuté pendant create-story. Ultimate context engine analysis completed - comprehensive developer guide created.
 - **dev-story (Bloc B)** — 2026-07-17 — Tasks 1, 2, 3, 5 implémentées et validées en autonomie :
   - **Task 1 (AC5)** — `export_profile(data_dir)` : export anonymisable par **whitelist stricte** (`_sanitize_profile_entry`), seuls `source`/`ha_entity_type`/`publication_override` (cmd) et `source`/`publication_override` (eq) survivent ; valeurs `None` droppées ; aucun secret/hostname/chemin absolu/machine_id ne peut fuiter même depuis un `ha_overrides.json` édité à la main. Fichier absent → profil vide bien formé.
   - **Task 2 (AC6)** — `import_profile(profile, data_dir)` : réutilise le contrat de refus explicite `schema_version ∈ {1,2}` (jamais de cold-start silencieux), refuse `bool`/`float`/`str`/absent, strippe les champs non-whitelistés à l'import, refuse les clés composites invalides (non `eq:cmd`). Round-trip export→import idempotent. Réutilise strictement `save_override`/`save_equipment_override` (aucun chemin d'écriture parallèle, D8/D10 respectés).
   - **Task 3** — Doc FR (`docs/fr_FR/index.md`) : section « Configuration du mapping par équipement (overrides) » + entrée TOC, réutilise le vocabulaire 16.4/16.5, couvre triptyque natif/override/diagnostic, validation instantanée, revert, export/import anonymisable, non-régression Homebridge. Aucune nouvelle promesse UX.
   - **Task 5** — Non-régression : suite complète 1070 passed (0 régression), invariant structurel D8 vérifié par test AST (aucun import sync/transport/mqtt dans le chemin export/import).
-- **Gate terrain (Task 0 + Task 4) — 2026-07-18 — VERDICT : PASS.** Rejeu complet AC1→AC4 sur la box réelle `192.168.1.21` (daemon `0.2.0` sain, récupéré côté Alexandre après l'incident de bind port 55081). Décision de sûreté : le daemon venant d'être récupéré d'un crash de bind de port, le gate a été exécuté **sans `--restart-daemon` ni redéploiement** (uptime daemon continu observé de bout en bout). La chaîne d'override a été validée via les **routes daemon autoritatives** (`GET /system/mapping_overrides/{eq}`, `POST /action/mapping_override`, `POST /action/mapping_override_revert`, `POST /system/overrides/preview`) — celles-là mêmes qui pilotent la discovery au sync — puis un `POST /action/sync` a republié le corpus natif sans régression. `ha_overrides.json` vérifié **vide avant et après** (aucun résidu de test).
+- **Gate terrain (Task 0 + Task 4) — 2026-07-18 — VERDICT : PASS.** Rejeu complet AC1→AC4 sur la box réelle `192.0.2.21` (daemon `0.2.0` sain, récupéré côté Alexandre après l'incident de bind port 55081). Décision de sûreté : le daemon venant d'être récupéré d'un crash de bind de port, le gate a été exécuté **sans `--restart-daemon` ni redéploiement** (uptime daemon continu observé de bout en bout). La chaîne d'override a été validée via les **routes daemon autoritatives** (`GET /system/mapping_overrides/{eq}`, `POST /action/mapping_override`, `POST /action/mapping_override_revert`, `POST /system/overrides/preview`) — celles-là mêmes qui pilotent la discovery au sync — puis un `POST /action/sync` a republié le corpus natif sans régression. `ha_overrides.json` vérifié **vide avant et après** (aucun résidu de test).
 
 - **code-review** — 2026-07-20 — Revue adversariale (workflow BMAD `code-review`). Résultat : **0 Critical, 0 High, 1 Medium (corrigé), 1 Low (follow-up)**. 7/7 ACs implémentés/validés ; suite daemon complète **1086 passed, 0 régression**. MEDIUM corrigé : `resources/daemon/discovery/publisher.py` (fix D11) ajouté à la File List (était omis). LOW consigné (non bloquant) : `import_profile` n'est pas atomique — une clé composite invalide en milieu de profil lève `ValueError` après persistance des entrées précédentes (import partiel possible) ; acceptable pour le périmètre « simple et sûr », à durcir si un partage communautaire élargi est un jour livré. Statut résultant : `done`.
 
@@ -137,7 +137,7 @@ claude-opus-4-8 (clawcode)
   - **P2 (échec d'écriture avalé)** — `save_override`/`save_equipment_override` renvoient désormais `bool` (True persisté, False sur dossier absent/OSError avalé) ; `import_profile` lève `RuntimeError` si une entrée validée n'a pas pu être persistée.
   - Tests ajoutés : 6 rejets/validations cross-family (`validate_projection`) + 6 whitelist-valeur/atomicité/échec-écriture/bool. Suite daemon complète **1098 passed, 0 régression**.
 
-### Gate terrain — Preuves (2026-07-18, box `192.168.1.21`)
+### Gate terrain — Preuves (2026-07-18, box `192.0.2.21`)
 
 **AC1 — 3 familles réelles distinctes validées de bout en bout** (override appliqué+persisté / revert commande / revert équipement / diagnostic drill-down) :
 

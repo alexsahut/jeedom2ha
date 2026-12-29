@@ -94,12 +94,12 @@ Aucun fichier `.gitattributes` n'existe dans `jeedom2ha`. Il n'y a donc
 
 **PROUVÉ (preuve empirique terrain, pas seulement documentaire)** : deux
 plugins tiers réellement installés depuis le Market sur la box de référence
-(`asahut@192.168.1.21`, lecture seule) ont été comparés à leur dépôt GitHub
+(`dev@192.0.2.21`, lecture seule) ont été comparés à leur dépôt GitHub
 public, sur la branche effectivement servie (déduite du champ `changelog`/
 `documentation` de leur `info.json`) :
 
 ```
-$ ssh asahut@192.168.1.21 'ls -a /var/www/html/plugins/tahoma/'
+$ ssh dev@192.0.2.21 'ls -a /var/www/html/plugins/tahoma/'
 . .. 3rdparty compress.sh core desktop plugin_info README.md
 
 $ curl -s https://api.github.com/repos/redbug26/jeedom-tahoma/contents/?ref=master | jq -r '.[].name'
@@ -110,7 +110,7 @@ $ curl -s https://api.github.com/repos/redbug26/jeedom-tahoma/contents/.gitattri
 ```
 
 ```
-$ ssh asahut@192.168.1.21 'ls -a /var/www/html/plugins/worxLandroidS/'
+$ ssh dev@192.0.2.21 'ls -a /var/www/html/plugins/worxLandroidS/'
 . .. composer.json composer.lock core desktop docs LICENSE plugin_info README.md resources vendor
 
 $ curl -s https://api.github.com/repos/mips2648/jeedom-worxLandroidS/contents/?ref=beta | jq -r '.[].name'
@@ -289,7 +289,7 @@ du canal beta verraient le texte de template Jeedom générique.
 ### 1.6 Comportement d'une box market/stable lors d'une mise à jour — PROUVÉ (quasi-totalité, relecture directe du cœur Jeedom)
 
 Cette section a été revérifiée par **lecture directe, en lecture seule via
-SSH (`asahut@192.168.1.21`), du code source PHP du cœur Jeedom réellement
+SSH (`dev@192.0.2.21`), du code source PHP du cœur Jeedom réellement
 installé sur la box de référence** — pas par déduction ni par de la
 documentation tierce. Fichiers lus : `core/class/update.class.php`,
 `core/php/utils.inc.php`, `core/class/plugin.class.php`. Aucune commande
@@ -933,9 +933,9 @@ bibliothèque testée `scripts/verify-release-candidate-lib.sh`), pas dans un
 bloc de code séparé dans ce document qui pourrait diverger du script réel.
 Cible SSH configurable par variable d'environnement (même mécanisme que
 `scripts/deploy-to-box.sh`) : `JEEDOM_BOX_HOST` (obligatoire),
-`JEEDOM_BOX_USER` (défaut `asahut`), `JEEDOM_BOX_PORT` (défaut `22`),
+`JEEDOM_BOX_USER` (défaut `dev`), `JEEDOM_BOX_PORT` (défaut `22`),
 `JEEDOM_BOX_PATH` (défaut `/var/www/html/plugins/jeedom2ha`) — jamais
-`asahut@192.168.1.21` en dur dans le script versionné. Testé sans aucun vrai
+`dev@192.0.2.21` en dur dans le script versionné. Testé sans aucun vrai
 appel SSH (lecture de la box simulée par fixture) dans
 `tests/unit/test_verify_release_candidate.py`.
 
@@ -994,13 +994,13 @@ relecture antérieure) :
 ### Sortie réelle obtenue — cas conforme (réexécuté le 2026-09-27, candidat = `origin/main`)
 
 ```
-$ export JEEDOM_BOX_HOST=192.168.1.21 JEEDOM_BOX_USER=asahut
+$ export JEEDOM_BOX_HOST=192.0.2.21 JEEDOM_BOX_USER=dev
 $ git fetch origin --quiet
 $ bash scripts/verify-release-candidate.sh origin/main
 SHA candidat : dd304f17fc3d1b9069ba9c14770a9b07a67d6d0e
 pluginVersion du candidat : 0.3.0
 [INFO] le tag v0.3.0 n'existe pas encore (attendu avant la 1ère publication de cette version)
---- Lecture VERSION sur la box (asahut@192.168.1.21, lecture seule) ---
+--- Lecture VERSION sur la box (dev@192.0.2.21, lecture seule) ---
 --- VERSION lu sur la box ---
 version=0.3.0
 sha=dd304f17fc3d1b9069ba9c14770a9b07a67d6d0e
@@ -1021,7 +1021,7 @@ $ bash scripts/verify-release-candidate.sh v1.1.0
 SHA candidat : 166cb7beda25777021dce6ca97081c721b5dbdc0
 pluginVersion du candidat : 0.1
 [INFO] le tag v0.1 n'existe pas encore (attendu avant la 1ère publication de cette version)
---- Lecture VERSION sur la box (asahut@192.168.1.21, lecture seule) ---
+--- Lecture VERSION sur la box (dev@192.0.2.21, lecture seule) ---
 --- VERSION lu sur la box ---
 version=0.3.0
 sha=dd304f17fc3d1b9069ba9c14770a9b07a67d6d0e
@@ -1049,7 +1049,7 @@ $ PATH="<bin-mocke-avec-ssh-stub>:${PATH}" JEEDOM_BOX_HOST=mock-box bash scripts
 SHA candidat : 7f9d2a91a2ee9e7390c143999d9b614b772cbb34
 pluginVersion du candidat : 0.3.0
 [INFO] le tag v0.3.0 n'existe pas encore (attendu avant la 1ère publication de cette version)
---- Lecture VERSION sur la box (asahut@mock-box, lecture seule) ---
+--- Lecture VERSION sur la box (dev@mock-box, lecture seule) ---
 --- VERSION lu sur la box ---
 version=0.3.0
 sha=7f9d2a91a2ee9e7390c143999d9b614b772cbb34
@@ -1091,11 +1091,11 @@ aucune action** : le script ne pousse jamais, le push et la PR sont manuels et s
 
 Le paquet = arbre d'un SHA de `main` filtré par `.github/market-package/manifest.txt`. Il exclut
 `.git`, `.github/`, `.agent(s)/`, `.claude/`, `tests/`, `scripts/`, `_bmad*`, les fichiers de dev
-et tout `docs/` **sauf `docs/fr_FR/`**.
+et tout `docs/` **sauf `docs/fr_FR/` et `docs/en_US/`**.
 
-**Pourquoi `docs/fr_FR/` est inclus** : `plugin_info/info.json` référence `changelog`,
+**Pourquoi `docs/fr_FR/` et `docs/en_US/` sont inclus** : `plugin_info/info.json` référence `changelog`,
 `documentation`, `changelog_beta`, `documentation_beta` sous forme de liens
-`blob/<branche>/docs/fr_FR/...`. Sans ce dossier sur `beta`/`stable` épurées, ces liens
+`blob/<branche>/docs/#language#/...` (`#language#` remplacé par le cœur Jeedom). Sans ces dossiers sur `beta`/`stable` épurées, ces liens
 renverraient une 404. (`.rsync-plugin-deploy.filter`, utilisé par `deploy-to-box.sh`, n'est pas modifié et exclut
 toujours `docs/` : un test garantit que le manifeste exclut au moins tout ce qu'exclut ce filtre.)
 Deuxième divergence : `CLAUDE.md`, `.gitignore` et `.rsync-plugin-deploy.filter` (fichiers de dev)
@@ -1131,7 +1131,7 @@ Le script refuse : une version hors format `vX.Y.Z`, un SHA sans tag `deploy-*`
 `main`/`beta`/`stable`. Il travaille dans un worktree temporaire et supprime la branche locale
 en cas d'échec. Il crée un commit unique `release vX.Y.Z (source <sha>)` dont l'arbre est le
 paquet épuré **plus** les fichiers `retain` du manifeste (option 1, voir `docs/git-strategy.md`).
-Pour `beta -> stable`, utiliser `--base-ref origin/stable` avec le même `--source`.
+`stable` se promeut par une PR `beta -> stable`, seule source acceptée par `PR Routing Policy`.
 
 ### 7.4 Promotion réelle (actions humaines, hors périmètre de la story)
 
@@ -1142,15 +1142,14 @@ $ gh pr merge --merge          # merge commit : jamais --squash, jamais --rebase
 ```
 
 Prérequis non résolus (voir `docs/git-strategy.md`, « Décision retenue pour la protection de
-branche ») : `PR Routing Policy` refuse aujourd'hui toute PR vers `beta` dont la source n'est pas
-`main`, et les checks requis de `beta`/`stable` doivent être ramenés à `Market Package Check`.
+branche ») : `PR Routing Policy` accepte `release/vX.Y.Z -> beta`, mais les checks requis de `beta`/`stable` doivent être ramenés à `Market Package Check`.
 Option 1 retenue ; Option 2 (ajuster seulement les règles de protection) documentée, non retenue.
 Rien n'a été modifié côté GitHub.
 
 ### 7.5 CI anti-régression
 
 Le workflow `Market Package Check` construit le paquet sur toute PR vers `main` touchant le script,
-le manifeste, `plugin_info/` ou `docs/fr_FR/`, le valide (fichier interdit présent ou requis absent
+le manifeste, `plugin_info/`, `docs/fr_FR/` ou `docs/en_US/`, le valide (fichier interdit présent ou requis absent
 => échec) et lance `tests/test_market_package.py`. Sur une PR vers `beta`/`stable`, il valide
 l'arbre de la branche de release (`check . --release-tree`).
 

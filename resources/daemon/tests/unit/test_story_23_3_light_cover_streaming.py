@@ -268,7 +268,8 @@ _GOLDEN = (Path(__file__).resolve().parents[1] / "fixtures" / "story_19_4_guard"
 
 def _golden_light(eq_id):
     topic = f"homeassistant/light/jeedom2ha_{eq_id}/config"
-    return next(c["payload"] for c in json.loads(_GOLDEN.read_text())
+    from resources.daemon.tests.unit.reference_version import load_reference
+    return next(c["payload"] for c in load_reference(_GOLDEN)
                 if c.get("topic") == topic and isinstance(c.get("payload"), dict))
 
 

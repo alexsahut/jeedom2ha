@@ -11,7 +11,7 @@ const assert = require('node:assert/strict');
 const M = require('../../desktop/js/jeedom2ha_mapping_override.js');
 const O = require('../../desktop/js/jeedom2ha_overview.js');
 const W = require('../../desktop/js/jeedom2ha_workview.js');
-const { diffAgainstBase, fileAtBase, removedLines } = require('./helpers/git_base');
+const { diffAgainstBase, fileAtBase, removedLines, withoutNeutralized, neutralize } = require('./helpers/git_base');
 const { FIXTURE, phpAvailable, SCENE, clone } = require('./helpers/page_b_harness');
 const { startWorkview, openCard } = require('./helpers/workview_harness');
 const { makeScene } = require('./helpers/big_scene');
@@ -290,6 +290,9 @@ describe('25.4 / AC31 — le démon, les routes et les artefacts figés ne chang
   const REPLACED_BY_FIX_B04 = [
     'resources/daemon/cache/disk_cache.py::with open(cache_path, "w", encoding="utf-8") as f:',
   ];
+
+  // chore/paquet-public : l'aide de `--base-url` cite une adresse de documentation (RFC 5737) au lieu d'une adresse locale.
+  const REPLACED_BY_PAQUET_PUBLIC = /^resources\/daemon\/tools\/parity_snapshot\.py::capture_parser\.add_argument\("--base-url", required=True, help="ex\. http:\/\/[\d.]+:PORT"\)$/;
 
   // Correctif fix/deploy-preserve-python-venv (défaut constaté le 20/10 sur la VM de démo, Jeedom 4.6.1 / Debian 12) : l'étape 1b
   // de deploy-to-box.sh supprimait (rsync --delete) puis passait en 644 `resources/python_venv/`, le venv que le cœur Jeedom crée
@@ -574,14 +577,67 @@ describe('25.4 / AC31 — le démon, les routes et les artefacts figés ne chang
     "resources/daemon/transport/mqtt_client.py::def _dispatch_command_message(self, topic: str, payload: str) -> None:",
   ];
 
+  // Test de connexion MQTT : « démon arrêté » distingué d'un délai dépassé (jeedom2ha_mqtt_test_failure).
+  const REPLACED_BY_MQTT_TEST_FAILURE = [
+    "core/ajax/jeedom2ha.ajax.php::log::add('jeedom2ha', 'error', '[MQTT] Le démon n\\'a pas répondu au test de connexion (timeout 15s)');",
+    "core/ajax/jeedom2ha.ajax.php::throw new Exception(__('Le démon ne répond pas (timeout API) — vérifiez qu\\'il est bien démarré dans l\\'onglet Santé', __FILE__));",
+  ];
+
+  // Version affichée : définition unique dans models/plugin_version.py (info.json), les constantes « 0.2.0 » et la lecture de main.py
+  // disparaissent ; les références de projection sont lues par `load_reference` (seul `sw_version` suit la version courante).
+  const REPLACED_BY_SW_VERSION = [
+    "resources/daemon/discovery/publisher.py::_SW_VERSION = \"0.2.0\"",
+    "resources/daemon/discovery/publisher.py::",
+    "resources/daemon/discovery/publisher.py::# Valeur sentinelle de main._read_plugin_version quand la version est illisible.",
+    "resources/daemon/discovery/publisher.py::_UNKNOWN_PLUGIN_VERSION = \"inconnu\"",
+    "resources/daemon/discovery/publisher.py::if version and version != _UNKNOWN_PLUGIN_VERSION:",
+    "resources/daemon/main.py::import json",
+    "resources/daemon/main.py::# plugin_info/info.json et VERSION sont à la racine du plugin, relatifs au daemon",
+    "resources/daemon/main.py::_PLUGIN_INFO_PATH = os.path.normpath(os.path.join(_DAEMON_DIR, \"..\", \"..\", \"plugin_info\", \"info.json\"))",
+    "resources/daemon/main.py::_UNKNOWN_VERSION = \"inconnu\"",
+    "resources/daemon/main.py::",
+    "resources/daemon/main.py::def _read_plugin_version(info_json_path: str = _PLUGIN_INFO_PATH) -> str:",
+    "resources/daemon/main.py::\"\"\"Read ``pluginVersion`` from plugin_info/info.json.",
+    "resources/daemon/main.py::Falls back to ``_UNKNOWN_VERSION`` if the file is absent, unreadable, not",
+    "resources/daemon/main.py::valid JSON, or valid JSON whose root is not an object (e.g. a list or a",
+    "resources/daemon/main.py::string) — the daemon must never crash on a missing/corrupt file.",
+    "resources/daemon/main.py::\"\"\"",
+    "resources/daemon/main.py::try:",
+    "resources/daemon/main.py::with open(info_json_path, \"r\", encoding=\"utf-8\") as fh:",
+    "resources/daemon/main.py::info = json.load(fh)",
+    "resources/daemon/main.py::if not isinstance(info, dict):",
+    "resources/daemon/main.py::return _UNKNOWN_VERSION",
+    "resources/daemon/main.py::return str(info.get(\"pluginVersion\", _UNKNOWN_VERSION))",
+    "resources/daemon/main.py::except (OSError, ValueError):",
+    "resources/daemon/main.py::_VERSION = _read_plugin_version()",
+    "resources/daemon/mapping/system_health.py::_SW_VERSION = \"0.2.0\"  # même valeur que discovery.publisher._SW_VERSION",
+    "resources/daemon/tests/unit/test_fix_switch_appariement_etat.py::return json.loads(BASELINE_PATH.read_text(encoding=\"utf-8\"))",
+    "resources/daemon/tests/unit/test_front_v2_lot3_projection_identique.py::baseline = json.loads(BASELINE_PATH.read_text(encoding=\"utf-8\"))",
+    "resources/daemon/tests/unit/test_front_v3_lot4a_projection_identique.py::return json.loads(BASELINE_PATH.read_text(encoding=\"utf-8\"))",
+    "resources/daemon/tests/unit/test_story_19_4_guard_publisher_calls.py::reference = json.loads(ref_path.read_text(encoding=\"utf-8\"))",
+    "resources/daemon/tests/unit/test_story_23_3_light_cover_streaming.py::return next(c[\"payload\"] for c in json.loads(_GOLDEN.read_text())",
+    "resources/daemon/tests/unit/test_story_barrier_state_sensor.py::base = json.loads(BASELINE_PATH.read_text(encoding=\"utf-8\"))",
+    "resources/daemon/tests/unit/test_story_select_mode.py::base = json.loads(BASELINE_PATH.read_text(encoding=\"utf-8\"))",
+    "resources/daemon/tests/unit/test_story_system_health.py::base = json.loads(baseline.read_text(encoding=\"utf-8\"))",
+    "resources/daemon/transport/http_server.py::_VERSION = \"0.2.0\"",
+    "resources/daemon/transport/http_server.py::",
+  ];
+
   it('git diff --stat sur les scripts de déploiement : vide (hors le correctif DEPLOY_VENV_FIX de deploy-to-box.sh)', () => {
     const diff = diffAgainstBase(['--stat'], ['scripts/parity-snapshot.sh', 'scripts/deploy-inventory-diff.sh']);
     if (diff !== null) assert.equal(diff, '');
     const deploy = diffAgainstBase(['-U0'], ['scripts/deploy-to-box.sh']);
     if (deploy === null || deploy === '') return;
     const lines = deploy.split('\n').filter((l) => /^[+-]/.test(l) && !/^(\+\+\+|---) /.test(l));
-    assert.deepEqual(lines.filter((l) => l.startsWith('-')).map((l) => l.slice(1)), DEPLOY_VENV_FIX.removed);
-    assert.deepEqual(lines.filter((l) => l.startsWith('+')).map((l) => l.slice(1)), DEPLOY_VENV_FIX.added);
+    // Lignes neutralisées (règle unique de git_base.js) : le retrait admis et son ajout exact sont écartés ensemble.
+    const removed = withoutNeutralized(deploy).split('\n').filter((l) => l.startsWith('-') && !l.startsWith('--- ')).map((l) => l.slice(1));
+    const added = lines.filter((l) => l.startsWith('+')).map((l) => l.slice(1));
+    for (const l of lines.filter((x) => x.startsWith('-')).map((x) => x.slice(1))) {
+      if (!removed.includes(l)) added.splice(added.indexOf(neutralize(l)), 1);
+    }
+    if (!removed.length && !added.length) return;
+    assert.deepEqual(removed, DEPLOY_VENV_FIX.removed);
+    assert.deepEqual(added, DEPLOY_VENV_FIX.added);
   });
 
   it('resources/daemon/, core/ajax/, core/class/, lib/policy.mjs : aucune ligne existante retirée, hors les remplacements de 25.8, 25.9 et 24.2', () => {
@@ -591,7 +647,7 @@ describe('25.4 / AC31 — le démon, les routes et les artefacts figés ne chang
     // Ligne retirée -> « fichier::ligne » (fichier lu dans l'en-tête `diff --git` qui la précède).
     let file = null;
     const removed = [];
-    for (const l of diff.split('\n')) {
+    for (const l of withoutNeutralized(diff).split('\n')) {
       if (l.startsWith('diff --git ')) file = l.split(' b/').pop();
       else if (removedLines(l).length) removed.push({ file, line: l.slice(1).trim() });
     }
@@ -603,14 +659,17 @@ describe('25.4 / AC31 — le démon, les routes et les artefacts figés ne chang
         && !REPLACED_BY_24_15.includes(`${f}::${line}`)
         && !REPLACED_BY_FIX_SYNC_BODY_LIMIT.includes(`${f}::${line}`)
         && !REPLACED_BY_FIX_B04.includes(`${f}::${line}`)
+        && !REPLACED_BY_PAQUET_PUBLIC.test(`${f}::${line}`)
         && !REPLACED_BY_24_17.includes(`${f}::${line}`)
         && !REPLACED_BY_FIX_SWITCH_APPARIEMENT.includes(`${f}::${line}`)
         && !REPLACED_BY_SELECT_MODE.includes(`${f}::${line}`)
         && !REPLACED_BY_BARRIER_STATE_SENSOR.includes(`${f}::${line}`)
         && !REPLACED_BY_12_4.includes(`${f}::${line}`)
+        && !REPLACED_BY_SW_VERSION.includes(`${f}::${line}`)
         && !REPLACED_BY_12_5.includes(`${f}::${line}`)
         && !REPLACED_BY_12_6.includes(`${f}::${line}`)
         && !REPLACED_BY_B_03.includes(`${f}::${line}`)
+        && !REPLACED_BY_MQTT_TEST_FAILURE.includes(`${f}::${line}`)
         && !REPLACED_BY_B_05.includes(`${f}::${line}`)
         && !REPLACED_BY_B_02.includes(`${f}::${line}`))
       .map(({ line }) => line);

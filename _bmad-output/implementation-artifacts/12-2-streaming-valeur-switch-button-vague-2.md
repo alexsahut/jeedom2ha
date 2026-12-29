@@ -22,11 +22,11 @@ afin de connaître l'état réel de mes équipements pilotables et de construire
 8. **Vague 2 strictement bornée.** Seuls `switch` (état réel) et `button` (no-op documenté) sont concernés. `light`, `cover`, `climate`, `alarm_control_panel` ne sont **pas** ouverts ici.
 9. **Pas de source de vérité concurrente (NFR6/NFR13).** Toute valeur publiée provient d'une commande info Jeedom ; le daemon ne calcule ni ne mémorise d'état métier autoritatif. Event-driven uniquement.
 10. **Non-régression.** Le streaming sensor/binary_sensor (12.1), la discovery, le chemin HA → Jeedom (`CommandSynchronizer`) pour light/cover/climate, les compteurs de sync et le diagnostic restent inchangés hors `switch`. Suite pytest complète verte.
-11. **Gate terrain.** Sur box réelle DEV/TEST `192.168.1.21`, après deploy/restart/sync : un `switch` publié alimenté par une commande info de readback (cible : `switch.jeedom2ha_554` eq554 si disponible, sinon un switch de l'install ayant `ENERGY_STATE`) affiche `on`/`off` réel dans HA (ou sur le broker via `mosquitto_sub`), et n'est plus en `unknown`. Aucune régression observée sur les capteurs eq553 (vague 1) ni sur le pilotage light/cover.
+11. **Gate terrain.** Sur box réelle DEV/TEST `192.0.2.21`, après deploy/restart/sync : un `switch` publié alimenté par une commande info de readback (cible : `switch.jeedom2ha_554` eq554 si disponible, sinon un switch de l'install ayant `ENERGY_STATE`) affiche `on`/`off` réel dans HA (ou sur le broker via `mosquitto_sub`), et n'est plus en `unknown`. Aucune régression observée sur les capteurs eq553 (vague 1) ni sur le pilotage light/cover.
 
 ## Tasks / Subtasks
 
-- [x] Task 0 — Pre-flight terrain (DEV/TEST ONLY — pas la release Market) — **EXÉCUTÉ le 2026-06-18 sur box réelle `192.168.1.21` (`domobox`).**
+- [x] Task 0 — Pre-flight terrain (DEV/TEST ONLY — pas la release Market) — **EXÉCUTÉ le 2026-06-18 sur box réelle `192.0.2.21` (`domobox`).**
   - [x] Dry-run : `./scripts/deploy-to-box.sh --dry-run` → `Simulation complete`, seuls `resources/daemon/sync/command.py` et `state.py` transférés (delta vague 2).
   - [x] Mode retenu : cycle complet republication + validation discovery : `./scripts/deploy-to-box.sh --cleanup-discovery --restart-daemon`.
   - [x] Script terminé avec `Deploy complete.` ; SSH OK, sudo OK, daemon redémarré.
@@ -56,7 +56,7 @@ afin de connaître l'état réel de mes équipements pilotables et de construire
   - [x] `button` : `handle_state_message` → False, aucun publish.
   - [x] Non-régression : suite pytest complète verte — **891 passed** (unit + integration).
 
-- [x] Task 5 — Gate terrain (AC: 11) — **PASS le 2026-06-18 sur box réelle `192.168.1.21`. Voir Completion Notes › Gate terrain 12.2.**
+- [x] Task 5 — Gate terrain (AC: 11) — **PASS le 2026-06-18 sur box réelle `192.0.2.21`. Voir Completion Notes › Gate terrain 12.2.**
   - [x] `--cleanup-discovery --restart-daemon` → `Deploy complete.` ; daemon `0.2.0` up, `/system/status` = `ok`, MQTT `connected` (`127.0.0.1:1883`), `derniere_operation_resultat=succes`.
   - [x] `/system/state_listeners` inclut désormais les `switch` ayant `ENERGY_STATE` : eq554/187/188/447/448/443/103/597 (`ha_type=switch`), enregistrés sans modif PHP.
   - [x] Switch `on`/`off` réel prouvé via `mosquitto_sub` (retained) : `jeedom2ha/554/state=OFF` (cible AC#11, plus `unknown`) ; eq187=ON, eq188=OFF, eq447=ON, eq448=ON, eq443=ON, eq103=OFF, eq597=ON. Config discovery `switch/jeedom2ha_554` correcte (`state_on=ON`/`state_off=OFF`, `state_topic=jeedom2ha/554/state`).
@@ -177,7 +177,7 @@ Conséquence d'implémentation : la registration PHP des listeners étant pilot�
 
 ### Review Follow-ups
 
-- [x] [AI-Review][AC#11] Gate terrain exécuté sur box DEV/TEST `192.168.1.21` le 2026-06-18 — **PASS**. `state_listeners` inclut les switch `ENERGY_STATE` ; `on`/`off` réel prouvé via `mosquitto_sub` (eq554=OFF cible AC#11) ; non-régression eq553 + light/cover OK. Détails : Completion Notes › Gate terrain 12.2.
+- [x] [AI-Review][AC#11] Gate terrain exécuté sur box DEV/TEST `192.0.2.21` le 2026-06-18 — **PASS**. `state_listeners` inclut les switch `ENERGY_STATE` ; `on`/`off` réel prouvé via `mosquitto_sub` (eq554=OFF cible AC#11) ; non-régression eq553 + light/cover OK. Détails : Completion Notes › Gate terrain 12.2.
 - [x] [AI-Review][P2][PR#125] `_READBACK_KEYS["switch"]` ne listait que `ENERGY_STATE` alors que `command.py:_has_reliable_state` traite aussi `PRESENCE` comme readback fiable → un presence switch (Story 10.7) avait son publish optimiste supprimé sans jamais streamer d'état réel. Corrigé : `PRESENCE` ajouté aux readback keys switch + 4 tests de régression. 897 tests verts.
 - [ ] [AI-Review][LOW][suivi] 52 erreurs transitoires `[DISCOVERY] … bridge indisponible` sur la passe de discovery finale (15:35:13-16) du restart terrain, absentes du baseline 12.1 (0 erreur). Chaque entité concernée (eq627/128/385/113/67/244/506/193/389/594/595 — sensor/binary_sensor/climate/button) a été publiée avec succès 3-6× plus tôt dans le même restart (config + availability `online` + snapshot d'état) → aucune entité manquante sur le broker. Course bénigne entre une passe discovery tardive et la disponibilité du bridge ; à investiguer pour réduire le bruit (non bloquant AC#11).
 
@@ -199,7 +199,7 @@ Claude Opus 4.8 (create-story + dev-story + code-review)
 - Readback switch = `ENERGY_STATE` (info), jamais `ENERGY_ON`/`ENERGY_OFF` (actions), via `_READBACK_KEYS`. Bug corrigé sur `_candidate_current_value` : il lisait la 1ʳᵉ commande (action pour un switch) → snapshot vide ; il résout désormais la commande de readback.
 - `button` = no-op structurel : absent de `_VAGUE2_ACTIONABLE`, pas de `state_topic` (discovery), donc exclu automatiquement de `list_state_targets()` et de `handle_state_message`. Aucune modif PHP.
 - Traduction `switch` → `ON`/`OFF` via `_ONOFF_TYPES` (partagé avec `binary_sensor`), cohérent avec le payload discovery (`payload_on=ON`/`payload_off=OFF`).
-- **Gate terrain 12.2 — PASS le 2026-06-18** sur box réelle `192.168.1.21` (`domobox`), via `./scripts/deploy-to-box.sh --cleanup-discovery --restart-daemon` → `Deploy complete.`
+- **Gate terrain 12.2 — PASS le 2026-06-18** sur box réelle `192.0.2.21` (`domobox`), via `./scripts/deploy-to-box.sh --cleanup-discovery --restart-daemon` → `Deploy complete.`
   - Runtime sain : `/system/status=ok`, daemon `0.2.0`, MQTT `connected` (`127.0.0.1:1883`), `derniere_operation_resultat=succes` (sync).
   - `/system/state_listeners` : les `switch` à readback `ENERGY_STATE` sont désormais enregistrés — eq554/187/188/447/448/443/103/597 (`ha_type=switch`), aux côtés des sensor/binary_sensor vague 1. Aucune modif PHP (registration pilotée par `list_state_targets()`).
   - **AC#11 prouvé** (mosquitto_sub retained sur `jeedom2ha/<eq>/state`) : `554=OFF` (cible, Chauffe-eau — plus `unknown`), `187=ON`, `188=OFF`, `447=ON`, `448=ON`, `443=ON`, `103=OFF`, `597=ON`. Mélange `ON`/`OFF` réels (pas un défaut uniforme). Config discovery `homeassistant/switch/jeedom2ha_554/config` correcte : `state_on=ON`/`state_off=OFF`, `state_topic=jeedom2ha/554/state`, `command_topic=jeedom2ha/554/set`, device `Chauffe-eau`. 9 configs `switch` publiées.
@@ -220,5 +220,5 @@ Claude Opus 4.8 (create-story + dev-story + code-review)
 - 2026-06-18 — Décision architecte (Winston) : contrat `is_active` scope-aware + `button` no-op documenté (§Décision Task 1).
 - 2026-06-18 — dev-story : implémentation switch + scope-aware gate, 891 tests verts. Tasks 1-4 done ; Tasks 0/5 (terrain) à exécuter sur box. Statut → review.
 - 2026-06-18 — code-review (adversarial) : 1 finding HIGH corrigé (switch sans readback → cible d'état parasite sur commande d'action ; résolution bornée aux clés de readback + 2 tests de régression). 893 tests verts. Statut → done (AC code 1-10 ; AC#11 terrain reste à valider par Alexandre).
-- 2026-06-18 — gate terrain exécuté sur box réelle `192.168.1.21` (`--cleanup-discovery --restart-daemon`) : **AC#11 PASS** (switch `on`/`off` réel, eq554=OFF, state_listeners switch enregistrés, non-régression eq553 + light/cover). 1 follow-up LOW ouvert (52 erreurs transitoires `bridge indisponible` sur passe discovery finale, sans entité manquante). Story 12.2 entièrement validée (AC 1-11).
+- 2026-06-18 — gate terrain exécuté sur box réelle `192.0.2.21` (`--cleanup-discovery --restart-daemon`) : **AC#11 PASS** (switch `on`/`off` réel, eq554=OFF, state_listeners switch enregistrés, non-régression eq553 + light/cover). 1 follow-up LOW ouvert (52 erreurs transitoires `bridge indisponible` sur passe discovery finale, sans entité manquante). Story 12.2 entièrement validée (AC 1-11).
 - 2026-06-18 — review PR #125 (bot, P2 résolu) : `_READBACK_KEYS["switch"]` n'incluait que `ENERGY_STATE`, alors que `command.py:_has_reliable_state` traite aussi `PRESENCE` comme readback fiable du switch. Asymétrie → un presence switch (Story 10.7) avait sa publication optimiste supprimée sans jamais streamer d'état réel (reste `unknown`). Corrigé : `PRESENCE` ajouté aux readback keys switch (les deux tables sont désormais alignées) + 4 tests de régression (presence switch streame ON/OFF, devient state target, snapshot initial, cohérence command↔state). 897 tests verts. Nettoyage : suppression de 2 lignes parasites (`</content>`/`</invoke>`) en fin de fichier.

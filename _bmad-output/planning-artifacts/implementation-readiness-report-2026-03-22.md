@@ -272,7 +272,7 @@ Total FRs in epics: 26
 
 ### Remediation Recommendations
 
-1. Utiliser la version actuelle de [epics-post-mvp-v1-1-pilotable.md](/Users/alexandre/Dev/jeedom/plugins/jeedom2ha/_bmad-output/planning-artifacts/epics-post-mvp-v1-1-pilotable.md) comme source de verite pour la generation des stories individuelles.
+1. Utiliser la version actuelle de [epics-post-mvp-v1-1-pilotable.md](/Users/dev/Dev/jeedom/plugins/jeedom2ha/_bmad-output/planning-artifacts/epics-post-mvp-v1-1-pilotable.md) comme source de verite pour la generation des stories individuelles.
 2. Preserver explicitement dans les futures stories les invariants deja fixes: `Republier` non destructif, separation perimetre local / application HA, `Derniere operation` obligatoire.
 3. Entrer dans la phase implementation via le workflow de sprint planning.
 

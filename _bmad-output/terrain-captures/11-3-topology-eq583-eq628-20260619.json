@@ -1,6 +1,6 @@
 {
   "captured_at": "2026-06-19",
-  "box": "192.168.1.21",
+  "box": "192.0.2.21",
   "source": "jeedom2ha::getFullTopology() read-only",
   "note": "generic types are SWITCH_* not ENERGY_*; daemon SwitchMapper does NOT recognize SWITCH_*; 13 eqLogics use SWITCH_* (regression surface)",
   "switch_star_eqlogics": [
@@ -34,15 +34,15 @@
     },
     {
       "id": 234,
-      "name": "Présence Arthur"
+      "name": "Présence Nord"
     },
     {
       "id": 475,
-      "name": "Présence Margaux"
+      "name": "Présence Sud"
     },
     {
       "id": 206,
-      "name": "Présence Mélanie"
+      "name": "Présence Ouest"
     },
     {
       "id": 632,

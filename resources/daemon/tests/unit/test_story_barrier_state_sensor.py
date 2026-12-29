@@ -418,7 +418,8 @@ def _companion_id(eq_id):
 async def test_existing_installation_only_gains_barrier_state_sensors(aiohttp_client):
     """Ligne de base capturée sur main (8e881e0), même scène : corpus doré, modes, formes réelles, et les
     portes de garage / portails sous toutes les formes de la story 24.7."""
-    base = json.loads(BASELINE_PATH.read_text(encoding="utf-8"))
+    from resources.daemon.tests.unit.reference_version import load_reference
+    base = load_reference(BASELINE_PATH)
     _app, _cli, now = await _project(aiohttp_client)
     assert len(base["entities"]) > 100, "scène trop pauvre pour être une preuve"
     changed = {u for u in set(base["entities"]) | set(now["entities"])

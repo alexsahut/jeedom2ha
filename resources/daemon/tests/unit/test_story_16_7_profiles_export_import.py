@@ -72,7 +72,7 @@ def test_export_profile_ne_fuit_aucun_motif_sensible(tmp_path):
                 "publication_override": None,
                 "localSecret": "s3cr3t-token-abc",
                 "hostname": "box-alexandre.local",
-                "abs_path": "/Users/alexandre/Dev/jeedom/ha_overrides.json",
+                "abs_path": "/Users/dev/Dev/jeedom/ha_overrides.json",
                 "machine_id": "aa:bb:cc:dd:ee:ff",
             }
         },

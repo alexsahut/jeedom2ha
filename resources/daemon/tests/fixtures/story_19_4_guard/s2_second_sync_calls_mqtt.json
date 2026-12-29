@@ -3151,7 +3151,7 @@
         ],
         "manufacturer": "Jeedom (thermostat)",
         "model": "thermostat",
-        "name": "Thermostat chambre Arthur",
+        "name": "Thermostat chambre Nord",
         "suggested_area": "Chambre",
         "via_device": "jeedom2ha_bridge"
       },
