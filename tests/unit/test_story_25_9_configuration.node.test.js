@@ -672,3 +672,42 @@ test('45 s — calcul de l\'attente : marge d\'une seconde, bornes, valeurs abse
   assert.equal(wait(10, '2026-01-15 10:00:00', null), 0);
   assert.equal(wait(10, '2026-01-15 10:00:00', { clientServerDiffDatetime: null, serverTZoffsetMin: null }), 0, 'valeurs initiales du cœur');
 });
+
+// --- « Vérifier le certificat » : cochée par défaut (core/config/jeedom2ha.config.ini, lu par le cœur) ---
+// Comme la page de Jeedom (desktop/js/plugin.js) : jeedom.config.load puis setJeeValues ; une valeur enregistrée l'emporte.
+const LOAD_CONFIG_JS = (stored) => {
+  const file = path.join(root, 'core/config/jeedom2ha.config.ini');
+  const ini = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
+  const defaults = Object.fromEntries([...ini.matchAll(/^(\w+)\s*=\s*"?([^"\n]*)"?\s*$/gm)].map((m) => [m[1], m[2]]));
+  return `${FAKE_CORE_JS('ok')}
+  document.addEventListener('DOMContentLoaded', () => {
+    const values = ${JSON.stringify(Object.assign(defaults, stored))};
+    document.querySelectorAll('.configKey').forEach((el) => {
+      const value = values[el.getAttribute('data-l1key')] ?? '';
+      if (el.type === 'checkbox') el.checked = value === '1'; else el.value = value;
+    });
+  });`;
+};
+for (const [label, stored, expected] of [['installation neuve', {}, '1'], ['0 déjà enregistré', { mqttTlsVerify: '0' }, '0'], ['1 déjà enregistré', { mqttTlsVerify: '1' }, '1']]) {
+  test(`TLS réel — ${label} : « Vérifier le certificat » affichée, testée et enregistrée à ${expected}`, async (t) => {
+    await withConfigurationPage(t, MQTT_FIXTURE, async (page, ctx) => {
+      assert.equal(await page.locator('.configKey[data-l1key=mqttTlsVerify]').isChecked(), expected === '1');
+      assert.equal(await page.locator('.configKey[data-l1key=mqttTls]').isChecked(), false);
+      await fill(page);
+      await page.locator('#bt_mqttTestSaveRestart').click();
+      await page.waitForFunction(() => document.querySelector('#ul_mqttGuidedSteps li[data-step=restart]').dataset.state === 'done');
+      assert.equal(ctx.requests.find((r) => r.action === 'testMqttConnection').tls_verify, expected);
+      assert.equal((await page.evaluate(() => window.__core.saves[0])).configuration.mqttTlsVerify, expected);
+      assert.deepEqual(ctx.errors, []);
+    }, { initScript: LOAD_CONFIG_JS(stored) });
+  });
+}
+
+test('TLS réel — « Réinitialiser le formulaire » remet « Vérifier le certificat » à sa valeur par défaut : cochée', async (t) => {
+  await withConfigurationPage(t, MQTT_FIXTURE, async (page, ctx) => {
+    await page.evaluate(() => $('#lnk_resetMqttForm').trigger('click'));
+    assert.equal(await page.locator('.configKey[data-l1key=mqttTlsVerify]').isChecked(), true);
+    assert.equal(await page.locator('.configKey[data-l1key=mqttTls]').isChecked(), false);
+    assert.deepEqual(ctx.errors, []);
+  }, { initScript: LOAD_CONFIG_JS({ mqttTlsVerify: '0', mqttTls: '1' }) });
+});
