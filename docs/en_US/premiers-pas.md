@@ -8,7 +8,7 @@ This page is enough to get started. The screen has no help sentence: hover over 
 
 ## What you need
 
-- Jeedom 4.5 or newer, on Debian 12, with the plugin installed and its dependencies (plugin page, « Dépendances » (Dependencies) block).
+- Jeedom 4.5 or newer, on Debian 12, with the plugin installed (see [Installing from GitHub](installation-github.md)) and its dependencies (plugin page, « Dépendances » (Dependencies) block).
 - The **MQTT broker** that Home Assistant already uses: the message server that Home Assistant also listens to (for example the one of the Jeedom MQTT Manager plugin, or Mosquitto).
 - In Home Assistant, the **MQTT** integration, with discovery enabled (this is its default setting).
 
@@ -38,6 +38,14 @@ Open the plugin page (**Plugins › Communication › jeedom2ha**). As long as n
 4. **« Publier les équipements »** (Publish the devices) — **« Publier dans Home Assistant »** (Publish to Home Assistant): the plugin reads Jeedom and publishes what it recognises, then offers **« Voir ma maison »** (See my house).
 
 « Fermer » (Close) hides the guide; **« Ne plus afficher ce guide »** (Don't show this guide again) prevents it from coming back. Once the four steps are done, it no longer comes back by itself; it remains in the menu **« ⋯ » › « Guide de démarrage »** (Starter guide).
+
+### Is your Jeedom empty?
+
+The plugin publishes devices that already exist in Jeedom. On a new Jeedom, there is therefore nothing to publish:
+
+1. In Jeedom, create a device with its commands and enable it.
+2. Give a **type générique** (generic type) to each command, in **Outils › Types d'équipement** (Tools › Device types). For a lamp: « Lumière État » (Light state), « Lumière Bouton On » (Light button On) and « Lumière Bouton Off » (Light button Off). Save.
+3. On the plugin page, click **« Relire Jeedom »** (Re-read Jeedom): the recognised device is published to Home Assistant.
 
 ## Where to find your devices in Home Assistant
 

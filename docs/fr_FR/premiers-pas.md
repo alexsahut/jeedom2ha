@@ -8,7 +8,7 @@ Cette page suffit pour démarrer. L'écran n'a pas de phrase d'aide : survolez u
 
 ## Ce qu'il vous faut
 
-- Jeedom 4.5 ou plus récent, sur Debian 12, avec le plugin installé et ses dépendances (page du plugin, bloc « Dépendances »).
+- Jeedom 4.5 ou plus récent, sur Debian 12, avec le plugin installé (voir [Installer depuis GitHub](installation-github.md)) et ses dépendances (page du plugin, bloc « Dépendances »).
 - Le **broker MQTT** que Home Assistant utilise déjà : le serveur de messages que Home Assistant écoute aussi (par exemple celui du plugin MQTT Manager de Jeedom, ou Mosquitto).
 - Dans Home Assistant, l'intégration **MQTT**, avec la découverte activée (c'est son réglage par défaut).
 
@@ -38,6 +38,14 @@ Ouvrez la page du plugin (**Plugins › Communication › jeedom2ha**). Tant que
 4. **« Publier les équipements »** — **« Publier dans Home Assistant »** : le plugin lit Jeedom et publie ce qu'il reconnaît, puis propose **« Voir ma maison »**.
 
 « Fermer » cache le guide ; **« Ne plus afficher ce guide »** l'empêche de revenir. Une fois les quatre étapes faites, il ne revient plus de lui-même ; il reste dans le menu **« ⋯ » › « Guide de démarrage »**.
+
+### Votre Jeedom est vide ?
+
+Le plugin publie des équipements qui existent déjà dans Jeedom. Sur un Jeedom neuf, il n'y a donc rien à publier :
+
+1. Dans Jeedom, créez un équipement avec ses commandes et activez-le.
+2. Donnez un **type générique** à chaque commande, dans **Outils › Types d'équipement**. Pour une lampe : « Lumière État », « Lumière Bouton On » et « Lumière Bouton Off ». Sauvegardez.
+3. Sur la page du plugin, cliquez sur **« Relire Jeedom »** : l'équipement reconnu est publié dans Home Assistant.
 
 ## Où trouver vos équipements dans Home Assistant
 

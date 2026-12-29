@@ -28,16 +28,16 @@ Jeedom2HA is a Jeedom plugin that publishes your Jeedom devices to Home Assistan
 
 ## Installation in brief
 
-The plugin is in beta and is not yet available on the Jeedom Market: it is installed from GitHub.
+jeedom2ha is a free plugin, under the AGPL licence, distributed on GitHub.
 
-1. Install the plugin from the GitHub archive, following [Installing from GitHub (beta)](docs/en_US/installation-github.md).
-2. On the plugin page, start the installation of the dependencies and wait for the operation to finish.
+1. In Jeedom, add the plugin from the Github source, `stable` branch, following [Installing from GitHub](docs/en_US/installation-github.md).
+2. Enable the plugin: the installation of the dependencies starts by itself. Wait until it is finished.
 3. Enter and save the MQTT broker connection, then start (or restart) the daemon (background process).
 4. In Home Assistant, open **Paramètres → Appareils et services → MQTT** (Settings → Devices & services → MQTT): your devices appear.
 
-## Installing from GitHub (beta)
+## Installing from GitHub
 
-The installation is done from a GitHub archive. For now, the `main` branch is the reference; the `beta` branch will only become the reference once it is released. The full procedure is here: [docs/en_US/installation-github.md](docs/en_US/installation-github.md).
+Jeedom installs the plugin from the `stable` branch of this repository and then offers its updates. The `beta` branch is reserved for testing. A ZIP archive remains possible as a fallback, without updates offered by Jeedom. The full procedure is here: [docs/en_US/installation-github.md](docs/en_US/installation-github.md).
 
 ## Detailed documentation
 
@@ -51,4 +51,4 @@ Open a ticket on the project's [Issues](https://github.com/alexsahut/jeedom2ha/i
 
 This plugin is published under [AGPL-3.0-or-later](LICENSE). Author: Alexandre SAHUT.
 
-The Market `licence` field stays `AGPL` in `plugin_info/info.json`, the expected string validated by the Market; it designates this AGPL-3.0-or-later licence.
+The `licence` field of `plugin_info/info.json` is `AGPL`: it designates this AGPL-3.0-or-later licence.
