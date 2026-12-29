@@ -248,6 +248,7 @@ test('Lot 4 / E8 — chaîne du cœur : jeedom.config.save puis jeedom.plugin.de
 // Faux cœur JS : getJeeValues (domUtils 4.4+), jeedom.config.save, jeedom.plugin.deamonStart, bloc Démon. Les appels sont consignés.
 const FAKE_CORE_JS = (mode) => `
   window.__core = { saves: [], starts: [], refreshes: 0 };
+  let lastLaunch = '2026-01-15 08:00:00'; // démon en marche, lancé depuis longtemps ; pas d'écart d'heure fourni par ce banc
   Element.prototype.getJeeValues = function (selector) {
     const values = {};
     this.querySelectorAll(selector).forEach((el) => { values[el.getAttribute('data-l1key')] = el.type === 'checkbox' ? (el.checked ? '1' : '0') : el.value; });
@@ -256,7 +257,8 @@ const FAKE_CORE_JS = (mode) => `
   window.jeeFrontEnd = { modifyWithoutSave: true, md_pluginDaemon: { refreshDeamonInfo() { window.__core.refreshes += 1; } } };
   window.jeedom = {
     config: { save(p) { window.__core.saves.push({ plugin: p.plugin, configuration: p.configuration }); setTimeout(() => (${JSON.stringify(mode)} === 'save_error' ? p.error({ message: 'Erreur fictive du cœur' }) : p.success()), 10); } },
-    plugin: { deamonStart(p) { window.__core.starts.push({ id: p.id, forceRestart: p.forceRestart }); setTimeout(() => (${JSON.stringify(mode)} === 'start_error' ? p.error({ message: 'Démarrage refusé' }) : p.success()), 10); } },
+    plugin: { deamonStart(p) { window.__core.starts.push({ id: p.id, forceRestart: p.forceRestart }); setTimeout(() => (${JSON.stringify(mode)} === 'start_error' ? p.error({ message: 'Démarrage refusé' }) : (lastLaunch = '2026-01-15 10:00:00', p.success())), 10); },
+      getDeamonInfo(p) { setTimeout(() => p.success({ launchable_message: '', launchable: 'ok', state: 'ok', log: 'jeedom2ha', auto: 1, last_launch: lastLaunch }), 10); } },
   };
 `;
 const MQTT_FIXTURE = Object.assign({}, FIXTURE, { config: Object.assign({}, FIXTURE.config, { mqttHost: '' }) });
@@ -489,7 +491,8 @@ test('story/system-health réel — case présente, décochée par défaut, dans
 // est seulement journalisée et l'ajax répond quand même succès. getDeamonInfo rend { state, launchable, last_launch, … },
 // last_launch au format « AAAA-MM-JJ HH:MM:SS » de l'heure du serveur, ou « Inconnue ». Le temps de la page va 50 fois plus
 // vite et l'horloge du navigateur avance de 3 h sur celle du serveur.
-const REAL_CORE_JS = ({ running, launchedAgo = null, launch = 'ok' }) => `
+// `clock` : écart d'heure donné à la page par le cœur, serveur à UTC+1 (« exact »), absent (null) ou « faux » (une heure d'erreur).
+const REAL_CORE_JS = ({ running, launchedAgo = null, launch = 'ok', clock = 'exact' }) => `
   ${FAKE_CORE_JS('ok')}
   (() => {
     const SPEED = 50;
@@ -503,11 +506,13 @@ const REAL_CORE_JS = ({ running, launchedAgo = null, launch = 'ok' }) => `
     performance.now = elapsedMs;
     Date.now = () => base + 3 * 3600 * 1000 + elapsedMs();
     const serverNow = () => Math.floor((base + elapsedMs()) / 1000);
-    const format = (s) => new Date(s * 1000).toISOString().slice(0, 19).replace('T', ' ');
+    const clock = ${JSON.stringify(clock)};
+    if (clock) Object.assign(window.jeeFrontEnd, { clientServerDiffDatetime: -3 * 3600 * 1000 + (clock === 'faux' ? 3600 * 1000 : 0), serverTZoffsetMin: 60 });
+    const format = (s) => new Date((s + 3600) * 1000).toISOString().slice(0, 19).replace('T', ' ');
     const core = window.__core;
     let running = ${JSON.stringify(running)};
     let lastLaunch = ${JSON.stringify(launchedAgo)} === null ? null : serverNow() - ${JSON.stringify(launchedAgo)};
-    Object.assign(core, { refusals: 0, launches: 0, infos: 0, up: () => running });
+    Object.assign(core, { refusals: 0, stopped: 0, launches: 0, infos: 0, up: () => running });
     window.jeedom.plugin.getDeamonInfo = (p) => {
       core.infos += 1;
       setTimeout(() => p.success({ launchable_message: '', launchable: 'ok', state: running ? 'ok' : 'nok', log: 'jeedom2ha', auto: 1,
@@ -515,7 +520,7 @@ const REAL_CORE_JS = ({ running, launchedAgo = null, launch = 'ok' }) => `
     };
     window.jeedom.plugin.deamonStart = (p) => {
       core.starts.push({ id: p.id, forceRestart: p.forceRestart });
-      if (p.forceRestart) running = false;
+      if (p.forceRestart && running) { running = false; core.stopped += 1; }
       if (running) { setTimeout(() => p.success(), 100); return; }
       if (${JSON.stringify(launch)} === 'refused' || (lastLaunch !== null && serverNow() - lastLaunch < 45)) {
         core.refusals += 1;
@@ -539,7 +544,7 @@ async function runGuided(page) {
   });
   await page.locator('#bt_mqttTestSaveRestart').click();
   await page.waitForFunction(() => !document.querySelector('#bt_mqttTestSaveRestart').disabled, null, { timeout: 12000 });
-  return page.evaluate(() => ({ core: { saves: window.__core.saves, starts: window.__core.starts, launches: window.__core.launches }, up: window.__core.up(), seen: window.__seen.join('\n') }));
+  return page.evaluate(() => ({ core: { saves: window.__core.saves, starts: window.__core.starts, launches: window.__core.launches, refusals: window.__core.refusals, stopped: window.__core.stopped }, up: window.__core.up(), seen: window.__seen.join('\n') }));
 }
 const with45s = (t, core, fn) => withConfigurationPage(t, MQTT_FIXTURE, fn, { initScript: REAL_CORE_JS(core), mqttTestFromDaemon: true });
 
@@ -615,4 +620,48 @@ test('45 s — pendant l\'attente, réglages verrouillés et clics sans effet', 
     assert.equal(await page.evaluate(() => window.__core.saves.length), 1);
     assert.deepEqual(ctx.errors, []);
   });
+});
+
+test('45 s — écart d\'heure fourni par le cœur : attendre AVANT d\'arrêter un démon qui tourne, aucun refus', async (t) => {
+  await with45s(t, { running: true, launchedAgo: 10 }, async (page, ctx) => {
+    await fill(page);
+    await page.locator('#bt_mqttTestSaveRestart').click();
+    await page.locator('#div_mqttGuidedWait').waitFor({ state: 'visible', timeout: 3000 });
+    const during = await page.evaluate(() => ({ up: window.__core.up(), starts: window.__core.starts.length, text: document.querySelector('#div_mqttGuidedWait').innerText }));
+    assert.equal(during.up, true, 'le démon tourne pendant l\'attente');
+    assert.equal(during.starts, 0);
+    const left = Number(/redémarrage dans (\d+) s/.exec(during.text)[1]);
+    assert.ok(left > 20 && left <= 36, `reste des 45 s, pas 46 s pleines : ${left}`);
+    await page.waitForFunction(() => !document.querySelector('#bt_mqttTestSaveRestart').disabled, null, { timeout: 12000 });
+    const core = await page.evaluate(() => ({ starts: window.__core.starts.length, refusals: window.__core.refusals, stopped: window.__core.stopped, up: window.__core.up() }));
+    assert.deepEqual(core, { starts: 1, refusals: 0, stopped: 1, up: true });
+    assert.deepEqual(await steps(page), ['test:done', 'save:done', 'restart:done']);
+    assert.equal(await page.locator('#div_mqttGuidedWait').isVisible(), false);
+    assert.deepEqual(ctx.errors, []);
+  });
+});
+
+for (const [label, clock] of [['absent', null], ['incohérent', 'faux']]) {
+  test(`45 s — écart d'heure ${label} : refus constaté, 46 s pleines, une seule nouvelle tentative, vrai succès`, async (t) => {
+    await with45s(t, { running: true, launchedAgo: 10, clock }, async (page, ctx) => {
+      const end = await runGuided(page);
+      assert.deepEqual(await steps(page), ['test:done', 'save:done', 'restart:done']);
+      assert.deepEqual({ starts: end.core.starts.length, refusals: end.core.refusals, launches: end.core.launches, up: end.up }, { starts: 2, refusals: 1, launches: 1, up: true });
+      assert.match(end.seen, /redémarrage dans 46 s/);
+      assert.deepEqual(ctx.errors, []);
+    });
+  });
+}
+
+test('45 s — calcul de l\'attente : marge d\'une seconde, bornes, valeurs absentes ou incohérentes', () => {
+  const ctx = {};
+  vm.runInNewContext(config.slice(config.indexOf('/* j2ha-daemon-wait:begin */'), config.indexOf('/* j2ha-daemon-wait:end */')) + '\nthis.wait = j2haDaemonWaitSeconds;', ctx);
+  const server = { clientServerDiffDatetime: -10800000, serverTZoffsetMin: 60 };
+  const at = (seconds) => Date.UTC(2026, 0, 15, 12, 0, 0) + seconds * 1000; // navigateur : 3 h d'avance ; lancement à 10:00:00 (UTC+1)
+  const wait = (seconds, last = '2026-01-15 10:00:00', fe = server) => ctx.wait(last, fe, at(seconds));
+  assert.deepEqual([-60, -6, -2, 0, 10, 44, 45, 46, 600].map((s) => wait(s)), [0, 0, 46, 46, 36, 2, 1, 0, 0]);
+  assert.equal(wait(10, 'Inconnue'), 0);
+  assert.equal(wait(10, null), 0);
+  assert.equal(wait(10, '2026-01-15 10:00:00', null), 0);
+  assert.equal(wait(10, '2026-01-15 10:00:00', { clientServerDiffDatetime: null, serverTZoffsetMin: null }), 0, 'valeurs initiales du cœur');
 });

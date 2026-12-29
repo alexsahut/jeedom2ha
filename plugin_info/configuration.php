@@ -163,6 +163,7 @@ include_file('desktop', 'jeedom2ha_infotip', 'js', 'jeedom2ha');
           <li data-step="save" data-state="pending"><i class="far fa-circle"></i> {{Réglages enregistrés}}</li>
           <li data-step="restart" data-state="pending"><i class="far fa-circle"></i> {{Démon redémarré}}</li>
         </ul>
+        <div id="div_mqttGuidedWait" class="text-warning" style="margin-top:6px;display:none;"><i class="fas fa-hourglass-half"></i> <span id="span_mqttGuidedWait"></span></div>
         <div id="div_mqttTestResult" role="status" style="margin-top:6px;display:none;">
           <strong id="span_mqttTestResult"></strong>
           <span id="span_mqttTestRemedy" class="text-muted"></span>
@@ -427,6 +428,9 @@ function j2haTestMqtt(onOutcome, snapshot) {
 // du bloc Démon. L'enregistrement passe par jeedom.config.save avec les valeurs `.configKey` du conteneur de configuration,
 // exactement comme jeeFrontEnd.plugin.savePluginConfig (desktop/js/plugin.js), mais avec un retour d'erreur pour arrêter la
 // chaîne. Aucune action ajax du plugin n'est ajoutée. API absente ou en échec : repli « Redémarrez le démon ci-dessus ».
+// Le succès de deamonStart ne prouve rien : le cœur (plugin::deamon_start, 4.4 à 4.6) arrête le démon, refuse de le lancer à
+// moins de 45 s du lancement précédent, journalise sa propre exception et répond quand même succès. « Démon redémarré » n'est
+// donc coché que si getDeamonInfo rend state ok ET un last_launch différent de celui lu avant la relance.
 var J2HA_PLUGIN_ID = 'jeedom2ha';
 var J2HA_STEP_ICONS = {
   pending: 'far fa-circle',
@@ -507,22 +511,170 @@ function j2haSavePluginConfig(snapshot, onSaved, onFailed) {
   });
 }
 
+/* j2ha-daemon-wait:begin */
+var J2HA_DAEMON_WAIT_S = 46; // 45 s imposées par le cœur, plus 1 s de marge
+
+// Secondes à attendre avant de relancer le démon, d'après last_launch (« AAAA-MM-JJ HH:MM:SS », heure du serveur). L'heure du
+// serveur vient des écarts donnés à chaque page par le cœur (desktop/php/index.php, 4.4 à 4.6), jamais de l'horloge du
+// navigateur seule. 0 : rien à attendre, ou calcul impossible ou incohérent (le refus du cœur est alors constaté après coup).
+function j2haDaemonWaitSeconds(lastLaunch, frontEnd, clientNowMs) {
+  var m = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2})$/.exec(String(lastLaunch || ''));
+  if (!m || !frontEnd || typeof frontEnd.clientServerDiffDatetime !== 'number' || typeof frontEnd.serverTZoffsetMin !== 'number') {
+    return 0;
+  }
+  var serverNowMs = clientNowMs + frontEnd.clientServerDiffDatetime + frontEnd.serverTZoffsetMin * 60000;
+  var elapsed = (serverNowMs - Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +m[6])) / 1000;
+  // L'écart est mesuré au chargement de la page : quelques secondes d'avance restent un lancement tout juste fait.
+  if (!(elapsed >= -5 && elapsed < J2HA_DAEMON_WAIT_S)) {
+    return 0;
+  }
+  return Math.ceil(J2HA_DAEMON_WAIT_S - Math.max(0, elapsed));
+}
+/* j2ha-daemon-wait:end */
+
+var J2HA_DAEMON_CHECKS = 15;          // lectures d'état après un lancement, une toutes les 2 s
+var J2HA_DAEMON_INFO_TIMEOUT_MS = 20000;
+var J2HA_DAEMON_START_TIMEOUT_MS = 120000;
+
+// Première réponse seulement, ou `null` après `timeoutMs` : la chaîne ne reste jamais bloquée sur un appel sans réponse.
+function j2haOnce(callback, timeoutMs) {
+  var settled = false;
+  var settle = function(value) {
+    if (settled) return;
+    settled = true;
+    clearTimeout(timer);
+    callback(value);
+  };
+  var timer = setTimeout(function() { settle(null); }, timeoutMs);
+  return settle;
+}
+
+// État du démon vu par le cœur : { state, launchable, launchable_message, last_launch, … }, ou null s'il ne peut pas être lu.
+function j2haReadDaemonInfo(onInfo) {
+  if (typeof jeedom === 'undefined' || !jeedom.plugin || typeof jeedom.plugin.getDeamonInfo !== 'function') {
+    onInfo(null);
+    return;
+  }
+  var settle = j2haOnce(onInfo, J2HA_DAEMON_INFO_TIMEOUT_MS);
+  jeedom.plugin.getDeamonInfo({
+    id: J2HA_PLUGIN_ID,
+    error: function() { settle(null); },
+    success: function(info) { settle(info && typeof info === 'object' ? info : null); }
+  });
+}
+
+// Compte à rebours affiché, puis `onEnd`. La durée vient de l'horloge monotone de la page, insensible à un changement d'heure.
+function j2haWaitBeforeDaemonStart(seconds, onEnd) {
+  var end = performance.now() + seconds * 1000;
+  var tick = function() {
+    var left = Math.ceil((end - performance.now()) / 1000);
+    if (left <= 0) {
+      $('#div_mqttGuidedWait').hide();
+      onEnd();
+      return;
+    }
+    $('#span_mqttGuidedWait').text('{{Jeedom impose 45 s entre deux démarrages du démon : redémarrage dans}} ' + left + ' s');
+    $('#div_mqttGuidedWait').show();
+    setTimeout(tick, 1000);
+  };
+  tick();
+}
+
+// (Re)lance le démon et vérifie qu'il tourne. Deux lancements au plus : le second seulement si le cœur a refusé le premier.
 function j2haRestartDaemon(onDone, onFailed) {
   if (typeof jeedom === 'undefined' || !jeedom.plugin || typeof jeedom.plugin.deamonStart !== 'function') {
     onFailed(null);
     return;
   }
-  jeedom.plugin.deamonStart({
-    id: J2HA_PLUGIN_ID,
-    forceRestart: 1,
-    error: function(error) {
+  var before = null;
+  var fail = function(reason) {
+    j2haRefreshDaemonBlock();
+    onFailed(reason);
+  };
+
+  // Après un lancement : succès, refus du cœur (last_launch inchangé) ou démon muet.
+  var verify = function(checksLeft, onRefused) {
+    j2haReadDaemonInfo(function(info) {
+      if (info && info.last_launch === before.last_launch) {
+        if (info.launchable !== 'ok') fail(info.launchable_message || null); else onRefused();
+        return;
+      }
+      if (info && info.state === 'ok') {
+        j2haRefreshDaemonBlock();
+        onDone();
+        return;
+      }
+      if (checksLeft <= 1) {
+        fail(info ? '{{Le démon a été lancé mais ne répond pas : consultez le journal jeedom2ha_daemon.}}' : '{{L\'état du démon n\'a pas pu être lu.}}');
+        return;
+      }
+      setTimeout(function() { verify(checksLeft - 1, onRefused); }, 2000);
+    });
+  };
+
+  var start = function(onRefused) {
+    var settle = j2haOnce(function(failure) {
       j2haRefreshDaemonBlock();
-      onFailed(error && error.message ? String(error.message) : null);
-    },
-    success: function() {
-      j2haRefreshDaemonBlock();
-      onDone();
+      if (failure) {
+        fail(failure.message);
+        return;
+      }
+      verify(J2HA_DAEMON_CHECKS, onRefused);
+    }, J2HA_DAEMON_START_TIMEOUT_MS);
+    jeedom.plugin.deamonStart({
+      id: J2HA_PLUGIN_ID,
+      forceRestart: 1,
+      error: function(error) { settle({ message: error && error.message ? String(error.message) : null }); },
+      success: function() { settle(null); }
+    });
+  };
+
+  // Après une attente : Jeedom a pu relancer lui-même le démon entre-temps, inutile alors de l'arrêter de nouveau.
+  var startAfterWait = function(seconds, onRefused) {
+    j2haWaitBeforeDaemonStart(seconds, function() {
+      j2haReadDaemonInfo(function(info) {
+        if (info && info.last_launch !== before.last_launch) {
+          verify(J2HA_DAEMON_CHECKS, onRefused);
+          return;
+        }
+        start(onRefused);
+      });
+    });
+  };
+
+  var refusedOnce = function() {
+    startAfterWait(J2HA_DAEMON_WAIT_S, function() {
+      fail('{{Jeedom n\'a pas lancé le démon : attendez une minute avant de réessayer, puis consultez le journal jeedom2ha.}}');
+    });
+  };
+
+  j2haReadDaemonInfo(function(info) {
+    // Sans état lisible, rien ne prouverait le redémarrage ; non lançable, le cœur arrêterait le démon sans le relancer.
+    if (!info) {
+      fail('{{L\'état du démon n\'a pas pu être lu.}}');
+      return;
     }
+    if (info.launchable !== 'ok') {
+      fail(info.launchable_message || null);
+      return;
+    }
+    before = info;
+    var seconds = j2haDaemonWaitSeconds(info.last_launch, typeof jeeFrontEnd === 'undefined' ? null : jeeFrontEnd, Date.now());
+    if (seconds > 0) startAfterWait(seconds, refusedOnce); else start(refusedOnce);
+  });
+}
+
+// Démon arrêté au moment du test : la chaîne le démarre elle-même. `onUnavailable(raison)` : repli manuel inchangé.
+function j2haStartStoppedDaemon(onReady, onUnavailable) {
+  j2haReadDaemonInfo(function(info) {
+    if (!info || info.state === 'ok') { // démon vu en marche par Jeedom : le relancer ne serait pas un démarrage
+      onUnavailable(null);
+      return;
+    }
+    $('#span_mqttTestResult').removeClass('text-success text-danger').addClass('text-warning').text('{{Le démon est arrêté : démarrage en cours…}}');
+    $('#span_mqttTestRemedy').text('');
+    $('#div_mqttTestResult').attr('data-code', '').show();
+    j2haRestartDaemon(onReady, onUnavailable);
   });
 }
 
@@ -530,7 +682,7 @@ function j2haRunGuidedConnection(skipTest) {
   if (j2haGuidedBusy || $('#bt_mqttTestSaveRestart').prop('disabled')) return;
   var snapshot = j2haSnapshotMqttSettings();
   j2haLockMqttForm(true);
-  $('#div_mqttGuidedFallback, #div_mqttNoDaemon').hide();
+  $('#div_mqttGuidedFallback, #div_mqttNoDaemon, #div_mqttGuidedWait').hide();
   ['test', 'save', 'restart'].forEach(function(step) { j2haSetStep(step, 'pending'); });
   $('#ul_mqttGuidedSteps').show();
   var finish = function() { j2haLockMqttForm(false); };
@@ -579,17 +731,30 @@ function j2haRunGuidedConnection(skipTest) {
     save();
     return;
   }
-  j2haSetStep('test', 'running');
-  j2haTestMqtt(function(outcome) {
+  var showOutcome = function(outcome) {
     j2haShowMqttOutcome(outcome);
     if (outcome.kind !== 'ok') {
-      // Rien n'est enregistré ni redémarré quand le test échoue.
+      // Rien n'est enregistré quand le test échoue.
       j2haSetStep('test', 'failed');
       finish();
       return;
     }
     j2haSetStep('test', 'done');
     save();
+  };
+  j2haSetStep('test', 'running');
+  j2haTestMqtt(function(outcome) {
+    if (outcome.kind !== 'no_daemon') {
+      showOutcome(outcome);
+      return;
+    }
+    // Une seule fois : démon arrêté → démarré par la chaîne, puis nouveau test avec les mêmes réglages figés.
+    j2haStartStoppedDaemon(function() {
+      j2haTestMqtt(showOutcome, snapshot);
+    }, function(reason) {
+      if (reason) outcome.remedy = reason + ' ' + outcome.remedy;
+      showOutcome(outcome);
+    });
   }, snapshot);
 }
 
