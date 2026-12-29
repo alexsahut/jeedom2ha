@@ -369,6 +369,7 @@
    *   - la dernière opération, quelle qu'elle soit (relecture, « Appliquer », « Republier »…), a RÉUSSI (aucune en échec) ;
    *   - une relecture RÉUSSIE terminée il y a moins de 24 h : la dernière opération elle-même, ou la relecture retenue par
    *     `rememberSync` (même date de fin) quand une opération réussie l'a suivie.
+   * Mêmes preuves, mais Jeedom sans aucun équipement : `empty`, neutre (rien n'est encore publié, ce n'est pas « terminé »).
    * Quelque chose à faire : `null` (« Appliquer (n) » et « À faire » le disent). Sinon `unverified` (« ? Non vérifié »
    * + [Relire]). `memory` : rendu de `rememberSync` ; `now` (ms) : facultatif, pour les tests.
    */
@@ -388,6 +389,9 @@
     var atMs = new Date(at).getTime();
     var t = typeof now === 'number' ? now : Date.now();
     if (!isFinite(atMs) || t - atMs > VERDICT_MAX_AGE_MS || atMs - t > 5 * 60 * 1000) return unverified;
+    if (overview.total === 0) {
+      return { kind: 'empty', text: w('Aucun équipement dans Jeedom'), title: w('Créez un équipement avec ses types génériques, puis cliquez sur « Relire Jeedom »') };
+    }
     var d = new Date(atMs);
     return { kind: 'ok', text: w('Rien à faire'), title: w('Relu à') + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()) };
   }
@@ -793,6 +797,10 @@
       $verdict.attr('data-kind', verdict.kind).attr('title', verdict.title);
       if (verdict.kind === 'ok') {
         $verdict.append($('<i class="fas fa-check-circle" aria-hidden="true"></i>')).append(document_text(' ' + verdict.text));
+        return;
+      }
+      if (verdict.kind === 'empty') {
+        $verdict.append($('<i class="fas fa-inbox" aria-hidden="true"></i>')).append(document_text(' ' + verdict.text));
         return;
       }
       $verdict.append($('<span class="j2ha-v3-verdict-q" aria-hidden="true">?</span>')).append(document_text(' ' + verdict.text + ' '));

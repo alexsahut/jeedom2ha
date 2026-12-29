@@ -6,6 +6,14 @@
 
 ---
 
+# 2026-12-29 — Premier démarrage : le guide s'ouvre vraiment tout seul
+
+- Sur un Jeedom sans équipement, ou dont aucun équipement n'est encore publié, le guide de démarrage s'ouvre maintenant de lui-même. Son étape 4 n'est plus « Fait » tant que rien n'est publié.
+- Il ne s'ouvre pas si vous avez exclu tous vos équipements, ni pendant la première relecture qui suit le démarrage du démon.
+- Sans équipement, la barre d'état dit « Aucun équipement dans Jeedom » au lieu de « Rien à faire ».
+
+---
+
 # 2026-12-24 — Volets : seuls les boutons qui fonctionnent sont proposés
 
 - Home Assistant ne propose plus « Ouvrir », « Fermer » ou « Arrêter » pour un volet qui n'a pas la commande correspondante (l'ordre était refusé) ; un brise-soleil orientable (BSO) s'ouvre et se ferme maintenant avec ses propres boutons. Portails et portes motorisées : inchangés.

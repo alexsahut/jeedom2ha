@@ -6,6 +6,14 @@
 
 ---
 
+# 2026-12-29 — First start: the guide really opens by itself
+
+- On a Jeedom without any device, or with no device published yet, the start guide now opens by itself. Its step 4 is no longer « Fait » (Done) as long as nothing is published.
+- It does not open if you excluded all your devices, nor during the first re-read that follows the start of the daemon.
+- Without any device, the status bar says « Aucun équipement dans Jeedom » (No device in Jeedom) instead of « Rien à faire » (Nothing to do).
+
+---
+
 # 2026-12-24 — Shutters: only the buttons that work are offered
 
 - Home Assistant no longer offers « Ouvrir » (Open), « Fermer » (Close) or « Arrêter » (Stop) for a shutter that does not have the matching command (the order was refused); an adjustable sun blind (BSO) now opens and closes with its own buttons. Motorised gates and doors: unchanged.
