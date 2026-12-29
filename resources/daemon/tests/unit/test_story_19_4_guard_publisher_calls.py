@@ -181,7 +181,8 @@ def _assert_trace_matches_reference(name: str, trace: list[dict[str, Any]]) -> N
         FIXTURES_DIR.mkdir(parents=True, exist_ok=True)
         ref_path.write_text(json.dumps(trace, indent=2, sort_keys=True) + "\n", encoding="utf-8")
         return
-    reference = json.loads(ref_path.read_text(encoding="utf-8"))
+    from resources.daemon.tests.unit.reference_version import load_reference
+    reference = load_reference(ref_path)
     assert trace == reference, (
         f"Trace publisher divergente pour {name} : le refactor a changé le "
         f"comportement observable publish/unpublish par rapport à la baseline 19-4."

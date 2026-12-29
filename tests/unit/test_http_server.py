@@ -8,6 +8,7 @@ import asyncio
 import json
 import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
+from pathlib import Path
 from types import SimpleNamespace
 from aiohttp import web
 
@@ -22,6 +23,8 @@ _FAKE_CLI_ARGS = [
 ]
 
 LOCAL_SECRET = "test-secret-abc123"
+INFO_JSON = Path(__file__).resolve().parents[2] / "plugin_info" / "info.json"
+PLUGIN_VERSION = json.loads(INFO_JSON.read_text(encoding="utf-8"))["pluginVersion"]
 
 
 @pytest.fixture(autouse=True)
@@ -68,13 +71,14 @@ class TestSystemStatusEndpoint:
     async def test_status_payload_version(self, http_client):
         """Given a valid request,
         When GET /system/status returns,
-        Then payload.version should be '0.1.0'."""
+        Then payload.version is the pluginVersion of info.json."""
         resp = await http_client.get(
             "/system/status",
             headers={"X-Local-Secret": LOCAL_SECRET},
         )
         data = await resp.json()
-        assert data["payload"]["version"] == "0.2.0"
+        assert data["payload"]["version"] == PLUGIN_VERSION
+        assert data["payload"]["demon"]["version"] == PLUGIN_VERSION
 
     async def test_status_payload_uptime_is_number(self, http_client):
         """Given a valid request,

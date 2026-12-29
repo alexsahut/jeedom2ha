@@ -583,6 +583,46 @@ describe('25.4 / AC31 — le démon, les routes et les artefacts figés ne chang
     "core/ajax/jeedom2ha.ajax.php::throw new Exception(__('Le démon ne répond pas (timeout API) — vérifiez qu\\'il est bien démarré dans l\\'onglet Santé', __FILE__));",
   ];
 
+  // Version affichée : définition unique dans models/plugin_version.py (info.json), les constantes « 0.2.0 » et la lecture de main.py
+  // disparaissent ; les références de projection sont lues par `load_reference` (seul `sw_version` suit la version courante).
+  const REPLACED_BY_SW_VERSION = [
+    "resources/daemon/discovery/publisher.py::_SW_VERSION = \"0.2.0\"",
+    "resources/daemon/discovery/publisher.py::",
+    "resources/daemon/discovery/publisher.py::# Valeur sentinelle de main._read_plugin_version quand la version est illisible.",
+    "resources/daemon/discovery/publisher.py::_UNKNOWN_PLUGIN_VERSION = \"inconnu\"",
+    "resources/daemon/discovery/publisher.py::if version and version != _UNKNOWN_PLUGIN_VERSION:",
+    "resources/daemon/main.py::import json",
+    "resources/daemon/main.py::# plugin_info/info.json et VERSION sont à la racine du plugin, relatifs au daemon",
+    "resources/daemon/main.py::_PLUGIN_INFO_PATH = os.path.normpath(os.path.join(_DAEMON_DIR, \"..\", \"..\", \"plugin_info\", \"info.json\"))",
+    "resources/daemon/main.py::_UNKNOWN_VERSION = \"inconnu\"",
+    "resources/daemon/main.py::",
+    "resources/daemon/main.py::def _read_plugin_version(info_json_path: str = _PLUGIN_INFO_PATH) -> str:",
+    "resources/daemon/main.py::\"\"\"Read ``pluginVersion`` from plugin_info/info.json.",
+    "resources/daemon/main.py::Falls back to ``_UNKNOWN_VERSION`` if the file is absent, unreadable, not",
+    "resources/daemon/main.py::valid JSON, or valid JSON whose root is not an object (e.g. a list or a",
+    "resources/daemon/main.py::string) — the daemon must never crash on a missing/corrupt file.",
+    "resources/daemon/main.py::\"\"\"",
+    "resources/daemon/main.py::try:",
+    "resources/daemon/main.py::with open(info_json_path, \"r\", encoding=\"utf-8\") as fh:",
+    "resources/daemon/main.py::info = json.load(fh)",
+    "resources/daemon/main.py::if not isinstance(info, dict):",
+    "resources/daemon/main.py::return _UNKNOWN_VERSION",
+    "resources/daemon/main.py::return str(info.get(\"pluginVersion\", _UNKNOWN_VERSION))",
+    "resources/daemon/main.py::except (OSError, ValueError):",
+    "resources/daemon/main.py::_VERSION = _read_plugin_version()",
+    "resources/daemon/mapping/system_health.py::_SW_VERSION = \"0.2.0\"  # même valeur que discovery.publisher._SW_VERSION",
+    "resources/daemon/tests/unit/test_fix_switch_appariement_etat.py::return json.loads(BASELINE_PATH.read_text(encoding=\"utf-8\"))",
+    "resources/daemon/tests/unit/test_front_v2_lot3_projection_identique.py::baseline = json.loads(BASELINE_PATH.read_text(encoding=\"utf-8\"))",
+    "resources/daemon/tests/unit/test_front_v3_lot4a_projection_identique.py::return json.loads(BASELINE_PATH.read_text(encoding=\"utf-8\"))",
+    "resources/daemon/tests/unit/test_story_19_4_guard_publisher_calls.py::reference = json.loads(ref_path.read_text(encoding=\"utf-8\"))",
+    "resources/daemon/tests/unit/test_story_23_3_light_cover_streaming.py::return next(c[\"payload\"] for c in json.loads(_GOLDEN.read_text())",
+    "resources/daemon/tests/unit/test_story_barrier_state_sensor.py::base = json.loads(BASELINE_PATH.read_text(encoding=\"utf-8\"))",
+    "resources/daemon/tests/unit/test_story_select_mode.py::base = json.loads(BASELINE_PATH.read_text(encoding=\"utf-8\"))",
+    "resources/daemon/tests/unit/test_story_system_health.py::base = json.loads(baseline.read_text(encoding=\"utf-8\"))",
+    "resources/daemon/transport/http_server.py::_VERSION = \"0.2.0\"",
+    "resources/daemon/transport/http_server.py::",
+  ];
+
   it('git diff --stat sur les scripts de déploiement : vide (hors le correctif DEPLOY_VENV_FIX de deploy-to-box.sh)', () => {
     const diff = diffAgainstBase(['--stat'], ['scripts/parity-snapshot.sh', 'scripts/deploy-inventory-diff.sh']);
     if (diff !== null) assert.equal(diff, '');
@@ -625,6 +665,7 @@ describe('25.4 / AC31 — le démon, les routes et les artefacts figés ne chang
         && !REPLACED_BY_SELECT_MODE.includes(`${f}::${line}`)
         && !REPLACED_BY_BARRIER_STATE_SENSOR.includes(`${f}::${line}`)
         && !REPLACED_BY_12_4.includes(`${f}::${line}`)
+        && !REPLACED_BY_SW_VERSION.includes(`${f}::${line}`)
         && !REPLACED_BY_12_5.includes(`${f}::${line}`)
         && !REPLACED_BY_12_6.includes(`${f}::${line}`)
         && !REPLACED_BY_B_03.includes(`${f}::${line}`)

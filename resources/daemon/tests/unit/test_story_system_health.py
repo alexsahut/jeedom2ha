@@ -461,7 +461,8 @@ async def test_disabled_by_default_the_mqtt_trace_is_strictly_identical_to_main(
     from .barrier_state_corpus import entity_commands, load_scene, sync_body
 
     baseline = Path(__file__).resolve().parent.parent / "fixtures" / "system_health" / "projection_baseline.json"
-    base = json.loads(baseline.read_text(encoding="utf-8"))
+    from resources.daemon.tests.unit.reference_version import load_reference
+    base = load_reference(baseline)
     app = create_app(local_secret=SECRET)
     bridge = _RawBridge()
     app["mqtt_bridge"] = bridge

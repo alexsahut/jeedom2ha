@@ -30,6 +30,7 @@ from dataclasses import dataclass
 from typing import Any, Dict, List, Optional
 
 from models.availability import BRIDGE_AVAILABILITY_TOPIC
+from models.plugin_version import PLUGIN_VERSION as _SW_VERSION
 
 SYSTEM_DEVICE_ID = "jeedom2ha_system"
 SYSTEM_DEVICE_NAME = "Santé de Jeedom"
@@ -37,7 +38,6 @@ SYSTEM_UNIQUE_ID_PREFIX = "jeedom2ha_system_"
 SYSTEM_TOPIC_ROOT = "jeedom2ha/system"
 SYSTEM_COMPONENTS = ("binary_sensor", "sensor")
 BRIDGE_DEVICE_ID = "jeedom2ha_bridge"  # même valeur que discovery.publisher.BRIDGE_DEVICE_ID (via_device)
-_SW_VERSION = "0.2.0"  # même valeur que discovery.publisher._SW_VERSION
 
 # Une clé n'a que des minuscules, chiffres et « _ » : topic MQTT et identifiant sûrs.
 SYSTEM_KEY_RE = re.compile(r"[a-z0-9_]{1,80}")
