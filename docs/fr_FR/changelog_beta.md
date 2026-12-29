@@ -6,6 +6,14 @@
 
 ---
 
+# 2026-12-29 — Premier démarrage : le guide s'ouvre vraiment tout seul
+
+- Sur un Jeedom sans équipement, ou dont aucun équipement n'est encore publié, le guide de démarrage s'ouvre maintenant de lui-même. Son étape 4 n'est plus « Fait » tant que rien n'est publié.
+- Il ne s'ouvre pas si vous avez exclu tous vos équipements, ni pendant la première relecture qui suit le démarrage du démon.
+- Sans équipement, la barre d'état dit « Aucun équipement dans Jeedom » au lieu de « Rien à faire ».
+
+---
+
 # 2026-12-29 — Configuration : le démon redémarre vraiment, ou l'écran le dit
 
 - « Démon redémarré » n'est coché que si le démon a vraiment redémarré et répond. Avant, la coche pouvait s'allumer alors que Jeedom avait refusé de le relancer.

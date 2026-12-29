@@ -96,6 +96,7 @@ Sur la page maison, les trois derniers sont regroupés dans la puce **« exclus 
 | **Arrêté**, **Déconnecté** | point rouge | — | barre d'état | Panne : les actions vers Home Assistant sont grisées. |
 | **Rien à faire** | vert | ✓ | barre d'état, pièce | Tout est publié et vérifié par une relecture réussie de moins de 24 h. |
 | **Non vérifié** | gris | ? | barre d'état | Le plugin ne peut pas l'affirmer : bouton « Relire ». |
+| **Aucun équipement dans Jeedom** | gris | boîte vide | barre d'état | Jeedom ne contient encore aucun équipement : créez-en un avec ses types génériques, puis « Relire Jeedom ». |
 | **Nouveau** | bleu | ✱ | onglet « Scénarios » | Scénario apparu depuis votre dernier choix, pas encore publié. |
 | **Inactif** | gris | pause | onglet « Scénarios » | Scénario désactivé dans Jeedom ; publié, son bouton est « Indisponible ». |
 

@@ -17,6 +17,17 @@ const SYNC_OK = { intention: 'sync', resultat: 'succes', message: 'Synchronisati
 const CLEAN = { counts: { published: 3, to_apply: 0, blocked: 0, other: 1, unread: 0 } };
 
 describe('Lot 1 — verdict de la barre d’état, fail-closed', () => {
+  it('0 équipement : ni vert ni « Rien à faire » ; texte neutre et marche à suivre ; preuve manquante : « Non vérifié »', () => {
+    const at = new Date(NOW - 3600e3).toISOString();
+    const none = { total: 0, counts: { published: 0, to_apply: 0, blocked: 0, other: 0, unread: 0 } };
+    const v = O.statusVerdict(UP(SYNC_OK, at), none, NOW);
+    assert.equal(v.kind, 'empty');
+    assert.equal(plain(v.text), 'Aucun équipement dans Jeedom');
+    assert.match(plain(v.title), /types génériques.*« Relire Jeedom »/);
+    assert.equal(O.statusVerdict(UP({ intention: 'sync', resultat: 'echec' }, at), none, NOW).kind, 'unverified');
+    assert.equal(O.statusVerdict(UP(SYNC_OK, at), Object.assign({ total: 4 }, CLEAN), NOW).kind, 'ok');
+  });
+
   it('« Rien à faire » seulement si la dernière opération est une relecture RÉUSSIE de moins de 24 h et rien n’est ouvert', () => {
     const v = O.statusVerdict(UP(SYNC_OK, new Date(NOW - 3600e3).toISOString()), CLEAN, NOW);
     assert.equal(v.kind, 'ok');

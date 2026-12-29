@@ -96,6 +96,7 @@ On the home page, the last three are grouped in the chip **« exclus ou inactifs
 | **Arrêté** (Stopped), **Déconnecté** (Disconnected) | red dot | — | status bar | Failure: actions towards Home Assistant are greyed out. |
 | **Rien à faire** (Nothing to do) | green | ✓ | status bar, room | Everything is published and checked by a successful reread less than 24 h old. |
 | **Non vérifié** (Not checked) | grey | ? | status bar | The plugin cannot confirm it: « Relire » (Reread) button. |
+| **Aucun équipement dans Jeedom** (No device in Jeedom) | grey | empty box | status bar | Jeedom does not contain any device yet: create one with its generic types, then « Relire Jeedom » (Reread Jeedom). |
 | **Nouveau** (New) | blue | ✱ | « Scénarios » (Scenarios) tab | Scenario that appeared since your last choice, not yet published. |
 | **Inactif** (Inactive) | grey | pause | « Scénarios » (Scenarios) tab | Scenario disabled in Jeedom; published, its button is « Indisponible » (Unavailable). |
 

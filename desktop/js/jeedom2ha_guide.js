@@ -118,7 +118,7 @@
 
   /** Résumé de la dernière lecture des états (page.snapshot() de jeedom2ha_overview.js) ; null si aucune lecture valide. */
   function summaryFrom(snapshot, jeedomEquipments) {
-    var out = { jeedom_equipments: typeof jeedomEquipments === 'number' ? jeedomEquipments : null, read: false, published: 0, blocked: 0, to_apply: 0, other: 0, total: 0, names: [] };
+    var out = { jeedom_equipments: typeof jeedomEquipments === 'number' ? jeedomEquipments : null, read: false, published: 0, blocked: 0, to_apply: 0, other: 0, excluded: 0, unread: 0, total: 0, names: [] };
     var overview = snapshot && snapshot.view && snapshot.view.overview;
     if (!overview || !overview.counts) return out;
     out.read = true;
@@ -126,9 +126,11 @@
     out.blocked = overview.counts.blocked || 0;
     out.to_apply = overview.counts.to_apply || 0;
     out.other = overview.counts.other || 0;
+    out.unread = overview.counts.unread || 0;
     out.total = overview.total || 0;
     (overview.rooms || []).forEach(function (room) {
       (room.equipments || []).forEach(function (row) {
+        if (row.state === 'excluded') out.excluded += 1;
         if (row.state === 'published' && out.names.length < 3) out.names.push(row.eq_name);
       });
     });
@@ -145,7 +147,8 @@
    * `derniere_synchro_terminee` même quand la publication échoue (échec MQTT total). Sources, de la plus sûre à la moins
    * sûre : `status.publication.equipments_published > 0` (Lot 3), une lecture des états qui
    * compte au moins un équipement publié, le résultat de la dernière opération (réussie ou partielle), la mémoire du
-   * navigateur.
+   * navigateur. Une relecture réussie qui n'a rien publié (compteur à 0 : Jeedom vierge, relecture « boot ») ne prouve rien ;
+   * compteur absent (démon d'avant le Lot 3) : le résultat seul décide.
    */
   function publishedOk(status, summary, local) {
     var pub = publicationInfo(status);
@@ -154,7 +157,8 @@
     if (pub && pub.equipments !== null && pub.equipments > 0) return true;
     if (summary && summary.read && summary.published > 0) return true;
     var op = lastOperation(status);
-    if (status && status.derniere_synchro_terminee && op && (op.resultat === 'succes' || op.resultat === 'partiel')) return true;
+    var countedZero = !!pub && pub.equipments === 0;
+    if (!countedZero && status && status.derniere_synchro_terminee && op && (op.resultat === 'succes' || op.resultat === 'partiel')) return true;
     return !!(local && local.published);
   }
 
@@ -169,10 +173,30 @@
    * même quand la publication échoue, et il lance une relecture « boot » dès son premier démarrage). Preuves :
    * `status.publication.equipments_published > 0`, lecture des états avec au moins un publié, relecture réussie ou
    * partielle, ou ce navigateur l'a déjà constaté. Une panne d'une installation connue n'affiche JAMAIS le guide plein
-   * écran : la barre d'état et « Vérifier l'installation… » suffisent.
+   * écran : la barre d'état et « Vérifier l'installation… » suffisent. Des scénarios publiés le prouvent aussi.
    */
   function knownInstall(status, summary, local) {
-    return !!((local && (local.known || local.published)) || publishedOk(status, summary, null));
+    var pub = publicationInfo(status);
+    return !!((local && (local.known || local.published)) || (pub && pub.scenarios > 0) || publishedOk(status, summary, null));
+  }
+
+  /** Relecture terminée sans échec, et le démon compte 0 équipement publié (jamais déduit d'un compteur absent). */
+  function syncedWithNothing(status) {
+    var pub = publicationInfo(status);
+    var op = lastOperation(status);
+    return !!(pub && pub.equipments === 0 && status.derniere_synchro_terminee && op && (op.resultat === 'succes' || op.resultat === 'partiel'));
+  }
+
+  /** Tout est exclu, désactivé ou sans rien à publier, dont au moins un exclu : un choix de l'utilisateur, pas un premier démarrage. */
+  function allExcluded(summary) {
+    return !!(summary && summary.read && summary.excluded > 0 && !summary.published && !summary.blocked && !summary.to_apply && !summary.unread);
+  }
+
+  // La relecture « boot » suit de peu le démarrage du démon : avant sa fin, « rien publié » ne veut rien dire.
+  var BOOT_GRACE_S = 60;
+  function booting(status) {
+    var uptime = status && status.daemon && status.demon ? status.demon.uptime : null;
+    return typeof uptime === 'number' && uptime < BOOT_GRACE_S && !status.derniere_synchro_terminee;
   }
 
   /**
@@ -224,6 +248,9 @@
       s4.retry = true;
       s4.cause = '{{La dernière publication a échoué : rien n\'est encore dans Home Assistant. Vérifiez le broker MQTT, puis réessayez.}}';
       s4.short = '{{La dernière publication a échoué}}';
+    } else if (!s4.done && !remembered && syncedWithNothing(status)) {
+      s4.cause = '{{Jeedom a été relu, mais aucun équipement n\'est publié : ils sont bloqués, exclus ou inactifs. Fermez le guide pour voir la cause de chacun.}}';
+      s4.short = '{{Aucun équipement publié}}';
     }
 
     // Une étape ultérieure faite (ou à revérifier) laisse penser que l'étape 2 a été franchie, sans le prouver : à vérifier.
@@ -254,8 +281,9 @@
 
   /**
    * Le guide s'affiche seul tant que rien n'a encore été publié avec succès : jamais relu, démon / broker indisponible,
-   * ou dernière relecture en échec (première relecture « boot » ratée comprise). Jamais pour une installation connue
-   * (voir knownInstall), jamais avant la première lecture des états, jamais après « Ne plus afficher ».
+   * dernière relecture en échec (première relecture « boot » ratée comprise), ou relecture réussie sans rien publier (Jeedom
+   * vide, équipements non publiés). Jamais pour une installation connue (voir knownInstall), ni quand tout est exclu, ni après
+   * « Supprimer de Home Assistant », ni pendant la relecture « boot » d'un démon qui démarre (voir booting), jamais avant la première lecture des états, jamais après « Ne plus afficher ».
    */
   function shouldShow(status, readState, local, summary) {
     var loc = local || {};
@@ -263,11 +291,14 @@
     if (loc.dismissed || loc.finished) return false;
     var kind = readState && readState.kind;
     if (!kind) return false;
-    if (knownInstall(status, summary, loc)) return false;
+    if (knownInstall(status, summary, loc) || allExcluded(summary) || booting(status)) return false;
     if (kind === 'never_synced') return true;
     if (status === undefined) return false;
     if (status === null || !bridgeUp(status)) return true;
-    return publishFailed(status);
+    if (publishFailed(status)) return true;
+    // La lecture des états départage « rien à publier » et « tout exclu » : sans elle, seul un Jeedom vide suffit.
+    return syncedWithNothing(status) && lastOperation(status).intention !== 'supprimer'
+      && !!summary && (summary.read === true || summary.jeedom_equipments === 0);
   }
 
   /**
@@ -727,7 +758,7 @@
       if (show && (typeof env.canAutoShow !== 'function' || env.canAutoShow())) {
         st.visible = true;
         st.mode = 'auto';
-      } else if (!show && st.mode === 'auto' && (local().dismissed || publishedOk(st.status, summary(), local()))) {
+      } else if (!show && st.mode === 'auto' && (local().dismissed || allExcluded(summary()) || knownInstall(st.status, summary(), local()))) {
         // Affiché seul, le guide reste là tant que rien n'est publié : une relecture terminée en échec rend
         // l'installation « connue » mais l'étape 4 doit encore proposer de réessayer.
         st.visible = false;
