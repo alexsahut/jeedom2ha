@@ -19,6 +19,7 @@
 - Alarms: the actual state is shown, and arming in home, away or night mode starts the alarm mode you matched to it in the Homebridge plugin. A disarm code is possible; Home Assistant sends it in plain text to the MQTT broker, which must therefore be protected
 - Jeedom modes (for example « auto » or « manu » (manual)) are published as a choice list. A device with several On and Off commands now uses those linked to its state
 - Optional, unchecked by default: a « Santé de Jeedom » (Jeedom health) device shows the state of the daemons (background processes), the number of available updates, the number of messages and the Jeedom version
+- Connection to the broker: if the daemon is stopped, the button in the configuration starts it by itself. Jeedom requires 45 seconds between two starts: a countdown says so, and « Démon redémarré » (Daemon restarted) is only ticked when it is true
 - After an update from 1.2.0, check your automations: the entities of gates, motorised doors, locks and valves may have changed identifier in Home Assistant. Displayed names now follow those of Jeedom, except the ones you chose yourself
 
 # 2026-10-11 — v1.2.0 — New room-based interface and rewritten documentation

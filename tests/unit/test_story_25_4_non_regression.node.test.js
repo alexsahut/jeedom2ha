@@ -577,6 +577,12 @@ describe('25.4 / AC31 — le démon, les routes et les artefacts figés ne chang
     "resources/daemon/transport/mqtt_client.py::def _dispatch_command_message(self, topic: str, payload: str) -> None:",
   ];
 
+  // Test de connexion MQTT : « démon arrêté » distingué d'un délai dépassé (jeedom2ha_mqtt_test_failure).
+  const REPLACED_BY_MQTT_TEST_FAILURE = [
+    "core/ajax/jeedom2ha.ajax.php::log::add('jeedom2ha', 'error', '[MQTT] Le démon n\\'a pas répondu au test de connexion (timeout 15s)');",
+    "core/ajax/jeedom2ha.ajax.php::throw new Exception(__('Le démon ne répond pas (timeout API) — vérifiez qu\\'il est bien démarré dans l\\'onglet Santé', __FILE__));",
+  ];
+
   it('git diff --stat sur les scripts de déploiement : vide (hors le correctif DEPLOY_VENV_FIX de deploy-to-box.sh)', () => {
     const diff = diffAgainstBase(['--stat'], ['scripts/parity-snapshot.sh', 'scripts/deploy-inventory-diff.sh']);
     if (diff !== null) assert.equal(diff, '');
@@ -622,6 +628,7 @@ describe('25.4 / AC31 — le démon, les routes et les artefacts figés ne chang
         && !REPLACED_BY_12_5.includes(`${f}::${line}`)
         && !REPLACED_BY_12_6.includes(`${f}::${line}`)
         && !REPLACED_BY_B_03.includes(`${f}::${line}`)
+        && !REPLACED_BY_MQTT_TEST_FAILURE.includes(`${f}::${line}`)
         && !REPLACED_BY_B_05.includes(`${f}::${line}`)
         && !REPLACED_BY_B_02.includes(`${f}::${line}`))
       .map(({ line }) => line);

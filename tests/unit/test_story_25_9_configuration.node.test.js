@@ -112,7 +112,7 @@ async function withConfigurationPage(t, fixture, fn, options = {}) {
         if (action === 'getMqttConfig') body = { state: 'ok', result: { source: 'none', has_password: false } };
         else if (action === 'saveFilteringConfig') body = { state: 'ok', result: { saved: true } };
         else if (action === 'scanTopology') body = { state: 'ok', result: { status: 'ok', operation_result: 'succes', payload: { mapping_summary: { light_published: 2 } } } };
-        else if (action === 'testMqttConnection' && options.mqttTestFromDaemon) body = (await page.evaluate(() => window.__core.up())) ? { state: 'ok', result: { status: 'ok', error_code: null, message: 'Connexion réussie' } } : { state: 'error', result: 'Le démon ne répond pas' };
+        else if (action === 'testMqttConnection' && options.mqttTestFromDaemon) body = (await page.evaluate(() => window.__core.up())) ? { state: 'ok', result: { status: 'ok', error_code: null, message: 'Connexion réussie' } } : { state: 'error', code: 503, result: 'Le démon est arrêté' };
         else if (action === 'testMqttConnection') body = options.mqttTest || { state: 'ok', result: { status: 'ok', error_code: null, message: 'Connexion réussie' } };
         else if (action === 'forceMqttManagerImport') body = { state: 'ok', result: { status: 'ok', host: 'broker.test', port: 1883, user: 'jeedom', tls: false, has_password: true } };
         await route.fulfill({ contentType: 'application/json', body: JSON.stringify(body) });
@@ -205,6 +205,9 @@ test('Lot 4 / E8 — un message et un remède par error_code du test de connexio
   assert.equal(m.describe({ state: 'ok', result: { status: 'error', error_code: 'toString' } }).message, 'La connexion au broker a échoué.', 'pas de clé héritée');
   assert.equal(m.describe({ state: 'error', result: 'Le démon ne répond pas' }).kind, 'no_daemon');
   assert.equal(m.describe(null).kind, 'no_daemon');
+  assert.match(m.describe({ state: 'error', result: 'x', code: 0 }).message, /^Le démon ne répond pas/);
+  assert.match(m.describe({ state: 'error', result: 'x', code: 503 }).message, /^Le démon est arrêté/);
+  assert.match(config, /saisissez 127\.0\.0\.1/);
 });
 
 // Garde levée (front v3, Lot 3) : le libellé de fin de relecture part avec « Enregistrer et relire Jeedom ».
@@ -587,6 +590,8 @@ for (const [label, launchedAgo] of [['jamais lancé', null], ['arrêté, lancé 
       assert.equal(end.core.saves.length, 1);
       assert.match(end.seen, COUNTDOWN);
       assert.equal(await page.locator('#div_mqttNoDaemon').isVisible(), false);
+      assert.match(end.seen, /Aucun broker MQTT détecté/);
+      assert.equal(await page.locator('#div_mqtt_autodetect_status').isVisible(), false, '« Aucun broker MQTT détecté » retiré après l\'enregistrement');
       assert.deepEqual(ctx.errors, []);
     });
   });
@@ -599,6 +604,8 @@ test('45 s / B — démon arrêté qui ne démarre pas : essai fait par la chaî
     assert.deepEqual(await steps(page), ['test:failed', 'save:pending', 'restart:pending']);
     assert.deepEqual(end.core.saves, []);
     assert.equal(await page.locator('#div_mqttNoDaemon').isVisible(), true);
+    assert.match(await page.locator('#span_mqttTestResult').innerText(), /^Le démon est arrêté/);
+    assert.equal(await page.locator('#div_mqtt_autodetect_status').isVisible(), true, 'rien d\'enregistré : l\'avertissement reste');
     assert.deepEqual(ctx.errors, []);
   });
 });

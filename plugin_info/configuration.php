@@ -99,7 +99,7 @@ include_file('desktop', 'jeedom2ha_infotip', 'js', 'jeedom2ha');
 
     <div class="form-group">
       <label class="col-md-4 control-label">{{Hôte MQTT}}
-        <sup><button type="button" class="j2ha-info j2ha-v3-info" data-j2ha-tip="{{Adresse IP ou nom d'hôte du broker MQTT}}" aria-label="{{Aide}} : {{Hôte MQTT}}" aria-expanded="false" data-j2ha-doc="connexion-au-broker-mqtt"><i class="fas fa-info-circle" aria-hidden="true"></i></button></sup>
+        <sup><button type="button" class="j2ha-info j2ha-v3-info" data-j2ha-tip="{{Adresse IP ou nom d'hôte du broker MQTT. Si le broker est installé sur la machine Jeedom, saisissez 127.0.0.1.}}" aria-label="{{Aide}} : {{Hôte MQTT}}" aria-expanded="false" data-j2ha-doc="connexion-au-broker-mqtt"><i class="fas fa-info-circle" aria-hidden="true"></i></button></sup>
       </label>
       <div class="col-md-4">
         <input class="configKey form-control" data-l1key="mqttHost" placeholder="ex: 192.0.2.10"/>
@@ -291,10 +291,13 @@ function j2haCheckMqttForm(host, port) {
   return null;
 }
 
+var J2HA_DAEMON_STOPPED_CODE = 503; // JEEDOM2HA_DAEMON_STOPPED_CODE (core/php/jeedom2ha_action_budget.php)
+
 // Réponse ajax de testMqttConnection → { kind: 'ok' | 'failed' | 'no_daemon', code, message, remedy }.
 function j2haDescribeMqttTest(data) {
   if (!data || data.state !== 'ok') {
-    return { kind: 'no_daemon', code: null, message: '{{Le démon ne répond pas : le test de connexion passe par lui.}}', remedy: '{{Démarrez le démon ci-dessus, ou enregistrez sans tester.}}' };
+    var stopped = !!data && Number(data.code) === J2HA_DAEMON_STOPPED_CODE;
+    return { kind: 'no_daemon', code: null, message: stopped ? '{{Le démon est arrêté : le test de connexion passe par lui.}}' : '{{Le démon ne répond pas : le test de connexion passe par lui.}}', remedy: '{{Démarrez le démon ci-dessus, ou enregistrez sans tester.}}' };
   }
   var r = data.result || {};
   if (r.status === 'ok') {
@@ -707,6 +710,8 @@ function j2haRunGuidedConnection(skipTest) {
     j2haSetStep('save', 'running');
     j2haSavePluginConfig(snapshot, function() {
       j2haSetStep('save', 'done');
+      // Un broker est maintenant enregistré : « Aucun broker MQTT détecté » (ou l'origine des valeurs d'avant) n'est plus vrai.
+      $('#div_mqtt_autodetect_status').hide();
       // Le mot de passe saisi est maintenant enregistré : il quitte le formulaire.
       if ($('#in_mqttPassword').val() !== '') {
         $('#in_mqttPassword').val('').removeClass('configKey');
