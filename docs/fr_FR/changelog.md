@@ -6,7 +6,7 @@
 
 ---
 
-# À la publication — v1.3.0 — Première version distribuée par la source GitHub
+# 2026-12-31 — v1.3.0 — Première version distribuée par la source GitHub
 
 - Première version distribuée par la source GitHub de Jeedom. Il faut Debian 12 et Jeedom 4.5 au minimum
 - Interface refaite : l'état de la maison se lit d'un coup d'œil, une liste « À faire » montre ce qui demande une action, et un arbre avec recherche donne accès à chaque pièce et à chaque équipement
