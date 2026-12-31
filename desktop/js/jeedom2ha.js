@@ -1,32 +1,46 @@
-/* This file is part of Jeedom.
-*
-* Jeedom is free software: you can redistribute it and/or modify
-* it under the terms of the GNU General Public License as published by
-* the Free Software Foundation, either version 3 of the License, or
-* (at your option) any later version.
-*
-* Jeedom is distributed in the hope that it will be useful,
-* but WITHOUT ANY WARRANTY; without even the implied warranty of
-* MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-* GNU General Public License for more details.
-*
-* You should have received a copy of the GNU General Public License
-* along with Jeedom. If not, see <http://www.gnu.org/licenses/>.
-*/
+/* SPDX-License-Identifier: AGPL-3.0-or-later
+ * This file is part of Jeedom2HA.
+ *
+ * Jeedom2HA is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * Jeedom2HA is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with Jeedom2HA. If not, see <https://www.gnu.org/licenses/>.
+ */
 
-/* Statut du pont MQTT et santé globale (Story 2.2) */
+/* Statut du pont MQTT et santé globale (Story 2.2).
+ * Front v3 (Lot 1) : pastilles « point + mot » (Démon, MQTT, Home Assistant), le détail en info-bulle ; « Relu HH:MM » ;
+ * « Dernière opération » seulement si elle a échoué. Rouge = panne d'infrastructure SEULEMENT (démon arrêté, broker
+ * déconnecté, Jeedom illisible) ; non confirmé = gris avec « ? ». */
 function refreshBridgeStatus() {
+  // Story 25.8 : compteur d'appels, pour qu'une fin de relecture enchaînée ne relise pas deux fois la santé du pont.
+  window.jeedom2haBridgeRefreshes = (window.jeedom2haBridgeRefreshes || 0) + 1;
+  // Front v2 (Lot 1) : le rafraîchissement périodique ne relance pas une lecture tant que la précédente n'est pas revenue.
+  window.jeedom2haBridgeInflight = true;
   $.ajax({
     type: 'POST',
     url: 'plugins/jeedom2ha/core/ajax/jeedom2ha.ajax.php',
     data: {action: 'getBridgeStatus'},
     dataType: 'json',
+    complete: function() {
+      window.jeedom2haBridgeInflight = false;
+    },
     success: function(data) {
       if (data.state !== 'ok') {
         window.jeedom2haLastBridgeStatus = null;
-        $('#span_healthBridge').removeClass().addClass('label label-danger').text('{{Erreur Jeedom}}');
-        $('#span_healthMqtt').removeClass().addClass('label label-default').text('{{Inconnu}}');
+        j2haSetPill($('#span_healthBridge'), 'danger', '{{Erreur Jeedom}}');
+        j2haSetPill($('#span_healthMqtt'), 'unknown', '{{Inconnu}}');
+        renderHaHealth(null);
+        renderOperationHealth(null);
         applyHAGating(null);
+        notifyGuideStatus(null);
         return;
       }
       var r = data.result;
@@ -35,84 +49,196 @@ function refreshBridgeStatus() {
       var $mqtt = $('#span_healthMqtt');
       var $broker = $('#span_healthMqttBroker');
       var $sync = $('#span_healthSync');
-      var $op = $('#span_healthOp');
-      var $opMsg = $('#span_healthOpMsg');
 
-      // 1. Bridge (Démon)
+      // 1. Démon
       if (!r.daemon) {
         // Incident d'infrastructure -> ROUGE
-        $bridge.removeClass().addClass('label label-danger').text('{{Arrêté}}');
-        $mqtt.removeClass().addClass('label label-default').text('{{Inconnu}}');
+        j2haSetPill($bridge, 'danger', '{{Arrêté}}');
+        j2haSetPill($mqtt, 'unknown', '{{Inconnu}}');
         $broker.text('');
-        $sync.text('{{Inconnue}}');
-        $op.removeClass().addClass('label label-default').text('{{Inconnue}}');
-        $opMsg.text('');
+        $sync.text('{{Relu}} : {{inconnu}}').attr('data-j2ha-tip', '{{Dernière relecture inconnue}}').attr('aria-label', '{{Dernière relecture inconnue}}');
+        renderOperationHealth(null);
+        renderHaHealth(r);
         applyHAGating(r);
+        notifyGuideStatus(r);
         return;
-      } else {
-        $bridge.removeClass().addClass('label label-success').text('{{Actif}}');
       }
+      j2haSetPill($bridge, 'ok', '{{Actif}}');
 
-      // 2. MQTT
+      // 2. MQTT (le broker est donné en info-bulle)
       var brokerInfo = r.broker || r.mqtt || {};
+      var brokerName = typeof brokerInfo.broker === 'string' ? brokerInfo.broker : '';
+      $broker.text(brokerName);
+      var withBroker = function(word) { return brokerName ? word + ' (' + brokerName + ')' : word; };
       switch (brokerInfo.state) {
         case 'connected':
-          $mqtt.removeClass().addClass('label label-success').text('{{Connecté}}');
+          j2haSetPill($mqtt, 'ok', withBroker('{{Connecté}}'));
           break;
         case 'reconnecting':
-          $mqtt.removeClass().addClass('label label-warning').text('{{Reconnexion...}}');
+          j2haSetPill($mqtt, 'unknown', withBroker('{{Reconnexion...}}'));
           break;
         case 'connecting':
-          $mqtt.removeClass().addClass('label label-warning').text('{{Connexion...}}');
+          j2haSetPill($mqtt, 'unknown', withBroker('{{Connexion...}}'));
           break;
         case 'disconnected':
           // Incident d'infrastructure -> ROUGE absolument (Guardrail Story 2.2)
-          $mqtt.removeClass().addClass('label label-danger').text('{{Déconnecté}}');
+          j2haSetPill($mqtt, 'danger', withBroker('{{Déconnecté}}'));
           break;
         default:
-          $mqtt.removeClass().addClass('label label-default').text('{{Non configuré}}');
-      }
-      $broker.text(brokerInfo.broker || '');
-
-      // 3. Dernière synchro
-      if (r.derniere_synchro_terminee) {
-        var d = new Date(r.derniere_synchro_terminee);
-        var dateStr = ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + ':' + ('0' + d.getSeconds()).slice(-2);
-        $sync.text(dateStr);
-      } else {
-        $sync.text('{{Jamais}}');
+          j2haSetPill($mqtt, 'unknown', '{{Non configuré}}');
       }
 
-      // 4. Dernière opération
-      var _opObj = Jeedom2haScopeSummary.readOperationSnapshot(r.derniere_operation_resultat);
-      switch (_opObj.resultat) {
-        case 'succes':
-          $op.removeClass().addClass('label label-success').text('{{Succès}}');
-          break;
-        case 'partiel':
-          // Problème de configuration -> NON ROUGE (Warning orange)
-          $op.removeClass().addClass('label label-warning').text('{{Partiel}}').css('background-color', '#e67e22');
-          break;
-        case 'echec':
-          // Problème de configuration complet -> NON ROUGE (Warning orange)
-          $op.removeClass().addClass('label label-warning').text('{{Échec}}').css('background-color', '#e67e22');
-          break;
-        case 'aucun':
-          $op.removeClass().addClass('label label-default').text('{{Aucune}}');
-          break;
-        default:
-          $op.removeClass().addClass('label label-default').text('{{' + _opObj.resultat + '}}');
-      }
-      $opMsg.text(_opObj.message || '');
+      // 3. « Relu HH:MM » (date complète et résultat en info-bulle)
+      $sync.text(relectureShort(r.derniere_synchro_terminee)).attr('data-j2ha-tip', relectureTitle(r)).attr('aria-label', relectureTitle(r));
+
+      // 4. Dernière opération : pastille ambre seulement si elle a échoué.
+      renderOperationHealth(r);
+      renderHaHealth(r);
       applyHAGating(r);
+      notifyGuideStatus(r);
     },
     error: function() {
       window.jeedom2haLastBridgeStatus = null;
-      $('#span_healthBridge').removeClass().addClass('label label-danger').text('{{Erreur de communication}}');
-      $('#span_healthMqtt').removeClass().addClass('label label-default').text('{{Inconnu}}');
+      j2haSetPill($('#span_healthBridge'), 'danger', '{{Erreur de communication}}');
+      j2haSetPill($('#span_healthMqtt'), 'unknown', '{{Inconnu}}');
+      renderHaHealth(null);
+      renderOperationHealth(null);
       applyHAGating(null);
+      notifyGuideStatus(null);
     }
   });
+}
+
+/* Pastille « point + mot » : niveau (ok, unknown, warn, danger) et détail en info-bulle / nom accessible. */
+function j2haSetPill($pill, level, detail) {
+  if (!$pill || $pill.length === 0) return;
+  // Le mot (« Démon », « MQTT »…) est porté par `data-word` dans la page ; le détail ne remplace jamais le mot.
+  var word = $pill.attr('data-word') || '';
+  var text = detail ? word + ' : ' + detail : word;
+  // Front v3 (Lot 6) : le détail est lu par la bulle d'aide au clic (`data-j2ha-tip`, jeedom2ha_infotip.js) et par le nom
+  // accessible ; plus de `title` (sinon l'info-bulle du navigateur, ou celle du cœur, double la bulle).
+  $pill.attr('data-level', level).attr('data-j2ha-tip', text).attr('aria-label', text).removeAttr('title');
+}
+
+/* « Relu 15:58 » (aujourd'hui), « Relu le 12/11 » (avant), « Jamais relu » (aucune relecture). */
+function relectureShort(iso) {
+  var d = new Date(iso);
+  if (!iso || isNaN(d.getTime())) return '{{Jamais relu}}';
+  var now = new Date();
+  var pad = function(n) { return ('0' + n).slice(-2); };
+  if (d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate()) {
+    return '{{Relu}} ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+  }
+  return '{{Relu le}} ' + pad(d.getDate()) + '/' + pad(d.getMonth() + 1);
+}
+
+function relectureTitle(r) {
+  var fusion = relectureFusionOf(r);
+  return fusion.text ? '{{Dernière relecture}} : ' + fusion.text : '{{Dernière relecture}} : {{jamais}}';
+}
+
+var J2HA_OPERATION_WORDS = {
+  sync: {partiel: '{{Relecture partielle}}', echec: '{{Relecture échouée}}'},
+  publier: {partiel: '{{Publication partielle}}', echec: '{{Publication échouée}}'},
+  supprimer: {partiel: '{{Suppression partielle}}', echec: '{{Suppression échouée}}'},
+};
+
+/* « Dernière opération » : visible SEULEMENT si elle a échoué (partielle ou échouée), en ambre (erreur de configuration, jamais
+ * rouge) ; le message du démon est en info-bulle. */
+function renderOperationHealth(r) {
+  var $op = $('#span_healthOp');
+  var $item = $op.closest('.j2ha-health-item');
+  var op = r ? Jeedom2haMappingOverride.readOperationSnapshot(r.derniere_operation_resultat) : {resultat: 'aucun'};
+  var words = J2HA_OPERATION_WORDS[op.intention] || J2HA_OPERATION_WORDS.sync;
+  var word = words[op.resultat];
+  if (!word) {
+    $item.hide();
+    $('#span_healthOpMsg').text('');
+    return;
+  }
+  var message = relectureMessage(op.message, '');
+  $('#span_healthOpMsg').text(message);
+  $op.attr('data-word', word);
+  $op.find('.j2ha-v3-pill-word').text(word);
+  j2haSetPill($op, 'warn', message);
+  $item.show();
+}
+
+/* Front v2 (Lot 1) — glossaire 3.2 : « relecture » à la place des messages « synchronisation » du démon (textes du démon
+ * inchangés ; seul l'affichage les traduit). Un message inconnu est affiché tel quel. */
+var J2HA_RELECTURE_MESSAGES = {
+  'Synchronisation terminée.': '{{Relecture terminée.}}',
+  'Synchronisation terminée avec avertissements.': '{{Relecture terminée avec avertissements.}}',
+  'Synchronisation échouée.': '{{Relecture échouée.}}',
+  'Synchronisation échouée — erreur inattendue.': '{{Relecture échouée : erreur inattendue.}}',
+};
+
+function relectureMessage(message, fallback) {
+  if (typeof message === 'string' && message !== '') {
+    return Object.prototype.hasOwnProperty.call(J2HA_RELECTURE_MESSAGES, message) ? J2HA_RELECTURE_MESSAGES[message] : message;
+  }
+  return fallback;
+}
+
+/* Date de « Dernière relecture » et fusion avec « Dernière opération » (module du guide ; repli : date seule). */
+function relectureFusionOf(r) {
+  if (typeof Jeedom2haGuide !== 'undefined' && Jeedom2haGuide && typeof Jeedom2haGuide.relectureFusion === 'function') {
+    return Jeedom2haGuide.relectureFusion(r);
+  }
+  var d = new Date(r && r.derniere_synchro_terminee);
+  if (!r || !r.derniere_synchro_terminee || isNaN(d.getTime())) return {text: '', fused: false};
+  var dateStr = ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+  return {text: dateStr, fused: false};
+}
+
+/* Item « Home Assistant » de la barre d'état (E0) : visible seulement si le démon fournit `ha.birth_seen_at` (Lot 3). */
+function renderHaHealth(r) {
+  var $item = $('#div_healthHa');
+  if ($item.length === 0) return;
+  var bar = (typeof Jeedom2haGuide !== 'undefined' && Jeedom2haGuide && typeof Jeedom2haGuide.haBarItem === 'function')
+    ? Jeedom2haGuide.haBarItem(r, undefined, haConfirmedByUser())
+    : {visible: false};
+  // Front v3 (Lot 1) : la pastille est TOUJOURS visible. État inconnu (démon arrêté, démon qui ne fournit pas l'information,
+  // état illisible) : gris avec « ? », la raison en info-bulle.
+  if (!bar.visible) {
+    var unknown = !r ? '{{état inconnu (état du démon illisible)}}' : (!r.daemon ? '{{état inconnu (démon arrêté)}}' : '{{état inconnu (le démon ne fournit pas cette information)}}');
+    j2haSetPill($('#span_healthHa'), 'unknown', unknown);
+    $('#span_healthHa').removeClass('j2ha-v3-pill-confirmed');
+    $item.show();
+    return;
+  }
+  // Front v3 (Lot 1) : pastille « Home Assistant » — vert si vu (« Vu à HH:MM ») ou confirmé par l'utilisateur ; sinon gris avec
+  // « ? » (état neutre, jamais une alerte : Home Assistant qui tourne déjà ne se signale pas de nouveau). Détail en info-bulle.
+  var $ha = $('#span_healthHa');
+  var detail = bar.seen ? bar.text : bar.text + ' — ' + (bar.confirmed ? Jeedom2haGuide.HA_CONFIRMED_TOOLTIP : Jeedom2haGuide.HA_TOOLTIP);
+  j2haSetPill($ha, bar.seen || bar.confirmed ? 'ok' : 'unknown', detail);
+  $ha.toggleClass('j2ha-v3-pill-confirmed', !bar.seen && bar.confirmed === true);
+  $item.show();
+}
+
+/* Front v2 (Lot 9a) : « Je l'ai vu » mémorisé par le guide (mémoire de la page), sinon lu dans le stockage local (au mieux). */
+function haConfirmedByUser() {
+  var guide = typeof window !== 'undefined' ? window.Jeedom2haGuideInstance : null;
+  if (guide && typeof guide.haConfirmed === 'function') return guide.haConfirmed();
+  if (typeof Jeedom2haGuide === 'undefined' || !Jeedom2haGuide || typeof Jeedom2haGuide.readLocal !== 'function') return false;
+  var storage = null;
+  try { storage = window.localStorage; } catch (e) { storage = null; }
+  return Jeedom2haGuide.readLocal(storage).haSeen === true;
+}
+
+/* Le guide de démarrage suit l'état du pont (instance créée au chargement de la page, absente sinon). */
+function notifyGuideStatus(r) {
+  if (typeof window !== 'undefined' && window.Jeedom2haGuideInstance && typeof window.Jeedom2haGuideInstance.onStatus === 'function') {
+    window.Jeedom2haGuideInstance.onStatus(r);
+  }
+}
+
+/* Story 25.3 (AC6) : une action terminée (succès ou échec) peut avoir changé les états ; la page principale
+ * relit alors les chiffres (sans refresh, coalescée) — voir jeedom2ha_overview.js. Sans effet si la page B est absente. */
+function notifyStatesChanged() {
+  if (typeof window !== 'undefined' && typeof window.j2haNotifyStatesChanged === 'function') {
+    window.j2haNotifyStatesChanged();
+  }
 }
 
 /* Gating des actions Home Assistant selon la santé du pont (Story 2.3) */
@@ -134,118 +260,76 @@ function isHABridgeAvailable(r) {
  * @param {Object} r - data.result de l'appel getBridgeStatus (peut être null si erreur)
  */
 function applyHAGating(r) {
+  // R1-C : un bouton dont l'action est en cours (`data-ha-pending`) garde son état tant que
+  // l'action n'est pas terminée ; un bouton grisé par l'état de l'arbre (`data-ha-state-blocked`,
+  // R1-B) n'est jamais réactivé par la seule santé du pont.
+  var $haActions = $('[data-ha-action]').not('[data-ha-pending="1"]');
+  if (window.jeedom2haRescanInProgress === true) {
+    $haActions.prop('disabled', true);
+    syncRoomExclusionHints('{{Une opération est déjà en cours.}}');
+    return;
+  }
   var available = r ? isHABridgeAvailable(r) : false;
-  var $haActions = $('[data-ha-action]');
   var $reason = $('#div_haGatingReason');
 
   if (available) {
-    $haActions.prop('disabled', false).removeClass('j2ha-ha-gated');
+    $haActions.not('[data-ha-state-blocked="1"]').prop('disabled', false).removeClass('j2ha-ha-gated');
+    $haActions.filter('[data-ha-state-blocked="1"]').removeClass('j2ha-ha-gated');
     $reason.hide();
+    syncRoomExclusionHints('');
   } else {
     $haActions.prop('disabled', true).addClass('j2ha-ha-gated');
-    var reason = '{{Bridge ou MQTT indisponible — actions Home Assistant bloquées.}}';
+    var reason = '{{Démon ou MQTT indisponible — actions Home Assistant bloquées.}}';
     if (r && !r.daemon) {
-      reason = '{{Daemon arrêté — actions Home Assistant bloquées.}}';
+      reason = '{{Démon arrêté — actions Home Assistant bloquées.}}';
     } else if (r) {
       reason = '{{MQTT déconnecté — actions Home Assistant bloquées.}}';
     }
     $reason.text(reason).show();
+    syncRoomExclusionHints(reason);
   }
 }
 
-function _captureNavState() {
-  var expandedNodeIds = [];
-  $('#div_scopeSummaryContent .j2ha-row-toggle[data-expanded="true"]').each(function() {
-    var nodeId = $(this).attr('data-node-id');
-    if (typeof nodeId === 'string' && nodeId !== '') {
-      expandedNodeIds.push(nodeId);
-    }
-  });
-  return {
-    expandedNodeIds: expandedNodeIds,
-    scrollTop: $(window).scrollTop(),
-  };
-}
-
-function _setScopeSummaryToggleVisual($row, expanded) {
-  var icon = expanded ? '&#9660;' : '&#9654;';
-  $row.attr('data-expanded', expanded ? 'true' : 'false');
-  $row.find('.j2ha-toggle-icon').first().html(icon);
-}
-
-function _toggleScopeSummaryHierarchyRow($row, forceExpanded) {
-  if (!$row || $row.length === 0) {
-    return;
-  }
-  var nodeType = $row.attr('data-node-type');
-  var isExpanded = ($row.attr('data-expanded') === 'true');
-  var expanded = (typeof forceExpanded === 'boolean') ? forceExpanded : !isExpanded;
-
-  if (nodeType === 'global') {
-    _setScopeSummaryToggleVisual($row, expanded);
-    var $pieceRows = $('#div_scopeSummaryContent .j2ha-child-of-global');
-    if (expanded) {
-      $pieceRows.show();
-      return;
-    }
-    $pieceRows.hide();
-    $('#div_scopeSummaryContent .j2ha-row-equipement').hide();
-    $('#div_scopeSummaryContent .j2ha-row-toggle[data-node-type="piece"]').each(function() {
-      _setScopeSummaryToggleVisual($(this), false);
-    });
-    return;
-  }
-
-  if (nodeType === 'piece') {
-    var pieceId = $row.attr('data-piece-id');
-    if (typeof pieceId !== 'string' || pieceId === '') {
-      return;
-    }
-    _setScopeSummaryToggleVisual($row, expanded);
-    var selector = '.j2ha-child-of-piece-' + pieceId;
-    if (expanded) {
-      $('#div_scopeSummaryContent ' + selector).show();
+/* Story 25.8 (AC11) : les entrées « Exclure la pièce… » suivent le gating des actions Home Assistant ; grisées, elles disent pourquoi
+ * (relecture en cours, ou la raison du gating du pont), comme « Relire Jeedom ». */
+function syncRoomExclusionHints(reason) {
+  $('.j2ha-room-exclude').each(function() {
+    var $item = $(this);
+    if ($item.prop('disabled') && reason) {
+      $item.attr('title', reason);
     } else {
-      $('#div_scopeSummaryContent ' + selector).hide();
-    }
-  }
-}
-
-function _restoreNavState(navState) {
-  if (!navState || !Array.isArray(navState.expandedNodeIds)) {
-    return;
-  }
-
-  var expandedByNodeId = {};
-  for (var i = 0; i < navState.expandedNodeIds.length; i++) {
-    expandedByNodeId[String(navState.expandedNodeIds[i])] = true;
-  }
-
-  if (expandedByNodeId.global === true) {
-    _toggleScopeSummaryHierarchyRow(
-      $('#div_scopeSummaryContent .j2ha-row-toggle[data-node-id="global"]').first(),
-      true
-    );
-  }
-
-  $('#div_scopeSummaryContent .j2ha-row-toggle[data-node-type="piece"]').each(function() {
-    var nodeId = $(this).attr('data-node-id');
-    if (expandedByNodeId[String(nodeId)] === true) {
-      _toggleScopeSummaryHierarchyRow($(this), true);
+      $item.removeAttr('title');
     }
   });
-
-  if (typeof navState.scrollTop === 'number' && Number.isFinite(navState.scrollTop)) {
-    $(window).scrollTop(navState.scrollTop);
-  }
 }
 
-function _readHaActionCount(value) {
-  var count = parseInt(value, 10);
-  if (Number.isFinite(count) && count >= 0) {
-    return count;
-  }
-  return 0;
+function confirmTopologyRescan(onConfirm, onCancel) {
+  // Front v2 (Lot 6, E9) : le texte annonce les réglages en attente lus dans la copie des états en mémoire (aucune requête).
+  var dlg = j2haExclusionsModule() ? j2haExclusionsModule().rescanDialog(j2haPageSnapshot()) : {
+    title: '{{Relire Jeedom}}',
+    lines: ['{{Le plugin relit vos équipements et met Home Assistant à jour.}}', '{{Rien n\'est supprimé sans que vous l\'ayez exclu.}}'],
+    confirmLabel: '{{Relire Jeedom}}',
+  };
+  confirmHaPublishAction(escapeRoomExclusionText(dlg.title), j2haDialogMessage(dlg.lines), dlg.confirmLabel, onConfirm, onCancel);
+}
+
+/* Front v2 (Lot 6) — module de l'exclusion unifiée et des confirmations chiffrées (jeedom2ha_exclusions.js), absent = repli. */
+function j2haExclusionsModule() {
+  if (typeof window !== 'undefined' && window.Jeedom2haExclusions) return window.Jeedom2haExclusions;
+  return typeof Jeedom2haExclusions !== 'undefined' ? Jeedom2haExclusions : null;
+}
+
+/* Copie des états déjà en mémoire (page du plugin) : les confirmations y lisent leurs nombres, sans requête de plus. */
+function j2haPageSnapshot() {
+  var page = typeof window !== 'undefined' ? window.Jeedom2haOverviewPage : null;
+  return page && typeof page.snapshot === 'function' ? page.snapshot() : null;
+}
+
+/* Lignes de texte brut (noms libres compris) rendues en paragraphes échappés. */
+function j2haDialogMessage(lines) {
+  return (lines || []).map(function(line) {
+    return '<p>' + escapeRoomExclusionText(line) + '</p>';
+  }).join('');
 }
 
 function buildHaActionUserMessage(payload) {
@@ -255,6 +339,12 @@ function buildHaActionUserMessage(payload) {
   var impactedName = payload && payload.perimetre_impacte && typeof payload.perimetre_impacte.nom === 'string'
     ? payload.perimetre_impacte.nom
     : '';
+  // Front v2 (Lot 9a, point 8) : mots du démon traduits à l'affichage (« Parc global » → « Toute la maison »…).
+  var L = typeof window !== 'undefined' && window.Jeedom2haLexique && typeof window.Jeedom2haLexique.userWords === 'function' ? window.Jeedom2haLexique : null;
+  if (L) {
+    impactedName = L.userWords(impactedName);
+    message = L.userWords(message);
+  }
   return impactedName !== '' ? (impactedName + ' — ' + message) : message;
 }
 
@@ -281,9 +371,15 @@ function setHaActionPendingState($button, pendingLabel) {
     html: $button.html(),
     disabled: $button.prop('disabled') === true,
   };
+  $button.attr('data-ha-pending', '1');
   $button.prop('disabled', true);
   $button.html('<i class="fas fa-spinner fa-spin"></i> ' + pendingLabel);
   return snapshot;
+}
+
+// Le bouton est déjà réservé (confirmation ouverte) : seul le libellé change quand l'action part.
+function updateHaActionPendingLabel($button, pendingLabel) {
+  $button.html('<i class="fas fa-spinner fa-spin"></i> ' + pendingLabel);
 }
 
 function restoreHaActionPendingState($button, snapshot) {
@@ -294,39 +390,81 @@ function restoreHaActionPendingState($button, snapshot) {
     $button.html(snapshot.html);
   }
   $button.prop('disabled', snapshot && snapshot.disabled === true);
+  $button.removeAttr('data-ha-pending');
+  // Le bouton reprend l'état du pont : il a pu changer pendant l'action.
+  if (typeof applyHAGating === 'function') {
+    applyHAGating(window.jeedom2haLastBridgeStatus || null);
+  }
+  // Un bouton grisé par l'état de l'arbre (R1-B) le reste, quel que soit le snapshot.
+  if ($button.attr('data-ha-state-blocked') === '1') {
+    $button.prop('disabled', true);
+  }
 }
 
 function showHaActionFeedback(payload) {
+  // `showAlert` rend du HTML et le message cite des noms libres : échappé, comme `showActionFeedback` de la surface.
   $('#div_alert').showAlert({
-    message: buildHaActionUserMessage(payload),
+    message: escapeRoomExclusionText(buildHaActionUserMessage(payload)),
     level: getHaActionAlertLevel(payload),
   });
 }
 
-function confirmHaPublishAction(title, message, confirmLabel, onConfirm) {
+function releaseTopologyRescanReservation($button, snapshot, owner) {
+  if (window.jeedom2haRescanOwner !== owner) {
+    return;
+  }
+  window.jeedom2haRescanOwner = null;
+  window.jeedom2haRescanInProgress = false;
+  restoreHaActionPendingState($button, snapshot);
+  applyHAGating(window.jeedom2haLastBridgeStatus || null);
+}
+
+function confirmHaPublishAction(title, message, confirmLabel, onConfirm, onCancel, confirmClass) {
   if (typeof bootbox !== 'undefined' && bootbox && typeof bootbox.dialog === 'function') {
-    bootbox.dialog({
+    var confirmed = false;
+    var cancelled = false;
+    var cancelConfirmation = function() {
+      if (confirmed || cancelled) {
+        return;
+      }
+      cancelled = true;
+      if (typeof onCancel === 'function') {
+        onCancel();
+      }
+    };
+    var dialog = bootbox.dialog({
       title: title,
       message: '<div>' + message + '</div>',
+      onEscape: typeof onCancel === 'function' ? cancelConfirmation : undefined,
       buttons: {
         cancel: {
           label: '{{Annuler}}',
           className: 'btn-default',
+          callback: cancelConfirmation,
         },
         confirm: {
           label: confirmLabel,
-          className: 'btn-primary',
+          className: confirmClass || 'btn-primary',
           callback: function() {
+            confirmed = true;
             onConfirm();
           },
         },
       },
     });
+    if (typeof onCancel === 'function' && dialog && typeof dialog.on === 'function') {
+      dialog.on('hidden.bs.modal', cancelConfirmation);
+    }
+    // Preuve terrain 25.8 (AC8) : le thème du cœur force `.modal-footer .btn.bootbox-accept` en vert (`!important`), quelle que
+    // soit la classe btn-*. Une confirmation qui retire de Home Assistant garde le rouge du thème : on retire au bouton la seule
+    // classe `bootbox-accept` (aucun CSS ajouté, aucun composant du cœur restylé, la clé `confirm` et son rappel inchangés).
+    if (confirmClass === 'btn-danger' && dialog && typeof dialog.find === 'function') {
+      dialog.find('.modal-footer .btn-danger.bootbox-accept').removeClass('bootbox-accept');
+    }
     return;
   }
-  if (window.confirm(message)) {
-    onConfirm();
-  }
+  if (window.confirm(message)) onConfirm();
+  else if (typeof onCancel === 'function') onCancel();
 }
 
 function executeHaAction(intention, portee, selection, handlers) {
@@ -340,7 +478,11 @@ function executeHaAction(intention, portee, selection, handlers) {
       selection: JSON.stringify(selection || []),
     },
     dataType: 'json',
-    timeout: 20000,
+    // Story 19.6 (AC2) — délai fixe, indépendant de N, au-dessus du pire des deux
+    // chemins du relais PHP (voir desktop/js/jeedom2ha_action_budget.js, CLIENT_TIMEOUT_MS).
+    // Repli à 90000 si le module n'est pas chargé (revue de code, corrections bloc C).
+    timeout: (typeof Jeedom2haActionBudget !== 'undefined' && Jeedom2haActionBudget.CLIENT_TIMEOUT_MS)
+      || 90000,
     success: function(data) {
       if (data.state !== 'ok') {
         if (handlers && typeof handlers.onError === 'function') {
@@ -354,7 +496,7 @@ function executeHaAction(intention, portee, selection, handlers) {
         : null;
       if (!payload) {
         if (handlers && typeof handlers.onError === 'function') {
-          handlers.onError('{{Réponse backend incomplète pour l\'action Home Assistant.}}');
+          handlers.onError('{{Réponse incomplète du démon pour l\'action Home Assistant.}}');
         }
         return;
       }
@@ -363,7 +505,7 @@ function executeHaAction(intention, portee, selection, handlers) {
       }
     },
     error: function(request, status, error) {
-      var message = '{{Erreur de communication avec le backend Home Assistant.}}';
+      var message = '{{Erreur de communication avec le démon du plugin.}}';
       if (handlers && typeof handlers.onError === 'function') {
         handlers.onError(message);
       }
@@ -376,265 +518,542 @@ function executeHaAction(intention, portee, selection, handlers) {
   });
 }
 
-function triggerPublierAction($button, portee, selection) {
-  var pendingState = setHaActionPendingState($button, '{{En cours...}}');
+function triggerTopologyRescan($button, snapshot, owner, chain) {
+  if (window.jeedom2haRescanOwner !== owner) return;
+  // Story 25.8 : `chain` (facultatif) = { onComplete(failed) } — relecture enchaînée après une exclusion de pièce, même chemin.
+  var outcome = {failed: false};
+  $button.html('<i class="fas fa-spinner fa-spin"></i> {{Relecture en cours…}}');
+  $('[data-ha-action]').not('[data-ha-pending="1"]').prop('disabled', true);
+  $.ajax({
+    type: 'POST', url: 'plugins/jeedom2ha/core/ajax/jeedom2ha.ajax.php',
+    data: {action: 'scanTopology'}, dataType: 'json',
+    timeout: (typeof Jeedom2haActionBudget !== 'undefined' && Jeedom2haActionBudget.CLIENT_TIMEOUT_MS) || 90000,
+    success: function(data) {
+      var result = data && data.result;
+      outcome.failed = !(data && data.state === 'ok' && result && result.status === 'ok' && result.operation_result !== 'echec');
+      if (data.state !== 'ok') {
+        $('#div_alert').showAlert({message: (typeof result === 'string' && result) || '{{Une opération est déjà en cours ou la relecture a échoué.}}', level: 'danger'});
+        return;
+      }
+      if (result && result.status === 'ok') {
+        if (result.operation_result === 'succes') {
+          $('#div_alert').showAlert({message: relectureMessage(result.operation_message, '{{Relecture terminée.}}'), level: 'success'});
+        } else if (result.operation_result === 'echec') {
+          $('#div_alert').showAlert({message: relectureMessage(result.operation_message, '{{Relecture échouée.}}'), level: 'danger'});
+        } else if (typeof result.operation_result === 'string') {
+          $('#div_alert').showAlert({message: relectureMessage(result.operation_message, '{{Relecture terminée avec avertissements.}}'), level: 'warning'});
+        } else {
+          $('#div_alert').showAlert({message: '{{Résultat inconnu, relire Dernière opération.}}', level: 'warning'});
+        }
+        refreshBridgeStatus();
+        return;
+      }
+      $('#div_alert').showAlert({message: (result && (result.message || result.operation_message)) || '{{Une opération est déjà en cours ou la relecture a échoué.}}', level: 'danger'});
+      if (result && typeof result.operation_result === 'string') {
+        refreshBridgeStatus();
+      }
+    },
+    error: function() {
+      outcome.failed = true;
+      $('#div_alert').showAlert({message: '{{Erreur de communication : vérifiez l\'heure « Relu » de la barre d\'état avant de relancer.}}', level: 'danger'});
+    },
+    complete: function() {
+      releaseTopologyRescanReservation($button, snapshot, owner);
+      notifyStatesChanged();
+      if (chain && typeof chain.onComplete === 'function') {
+        chain.onComplete(outcome.failed);
+      }
+    },
+  });
+}
+
+/* Story 25.8 (D3, D4) — exclusion d'une pièce depuis la surface (carte de la page principale, détail de pièce) :
+ *   1. confirmation chiffrée (annuler n'écrit rien) ; 2. `saveRoomExclusion` (échec : message, AUCUNE relecture) ;
+ *   3. drapeaux « pièce exclue » mis à jour en mémoire depuis `excluded_objects` ; 4. relecture EXPLICITE par le chemin de
+ *   « Relire Jeedom » (`triggerTopologyRescan` : même réservation, même budget client, mêmes messages), sans sa confirmation ;
+ *   5. fin de relecture (succès ou échec) : `refreshBridgeStatus()` et relecture des états.
+ * Pendant 1 à 5, « Relire Jeedom » et toutes les entrées [data-ha-action] (dont l'exclusion des autres pièces) sont réservées. */
+function escapeRoomExclusionText(value) {
+  return $('<span></span>').text(String(value)).html();
+}
+
+function requestRoomExclusion(roomId, roomName, excluded, $trigger, $returnFocus) {
+  var page = window.Jeedom2haOverviewPage;
+  var $rescan = $('#bt_rescanTopology');
+  if (!page || typeof page.exclusionDialog !== 'function' || $rescan.length === 0) return;
+  if (window.jeedom2haRescanInProgress === true || ($trigger && $trigger.prop('disabled'))) return;
+  var snapshot = setHaActionPendingState($rescan, '{{Confirmation en cours…}}');
+  var owner = {};
+  window.jeedom2haRescanInProgress = true;
+  window.jeedom2haRescanOwner = owner;
+  applyHAGating(window.jeedom2haLastBridgeStatus || null);
+  var giveBackFocus = function() {
+    // `$returnFocus` peut être une fonction : le détail d'une pièce est redessiné après une écriture réussie.
+    var $target = typeof $returnFocus === 'function' ? $returnFocus() : $returnFocus;
+    if ($target && $target.length) {
+      $target.focus();
+    }
+  };
+  var dialog = page.exclusionDialog(roomId, roomName, excluded);
+  var message = dialog.lines.map(function(line) {
+    return '<p>' + escapeRoomExclusionText(line) + '</p>';
+  }).join('');
+  confirmHaPublishAction(
+    escapeRoomExclusionText(dialog.title),
+    message,
+    dialog.confirmLabel,
+    function() {
+      updateHaActionPendingLabel($rescan, '{{Enregistrement…}}');
+      var failSave = function(text) {
+        $('#div_alert').showAlert({message: text, level: 'danger'});
+        releaseTopologyRescanReservation($rescan, snapshot, owner);
+        giveBackFocus();
+      };
+      $.ajax({
+        type: 'POST', url: 'plugins/jeedom2ha/core/ajax/jeedom2ha.ajax.php',
+        data: {action: 'saveRoomExclusion', objectId: String(roomId), excluded: excluded ? '1' : '0'}, dataType: 'json',
+        timeout: 20000,
+        success: function(data) {
+          var result = data && data.state === 'ok' ? data.result : null;
+          if (!result || !Array.isArray(result.excluded_objects)) {
+            failSave((data && typeof data.result === 'string' && data.result) || '{{L\'exclusion de la pièce n\'a pas été enregistrée.}}');
+            return;
+          }
+          page.setExcludedObjects(result.excluded_objects);
+          var refreshesBefore = window.jeedom2haBridgeRefreshes || 0;
+          triggerTopologyRescan($rescan, snapshot, owner, {
+            onComplete: function(failed) {
+              if (failed) {
+                $('#div_alert').showAlert({message: '{{Relancez « Relire Jeedom » pour retirer les entités.}}', level: 'warning'});
+              }
+              // La relecture relit déjà la santé du pont dans la plupart des issues ; sinon, c'est fait ici (une seule fois).
+              if ((window.jeedom2haBridgeRefreshes || 0) === refreshesBefore) {
+                refreshBridgeStatus();
+              }
+              giveBackFocus();
+            },
+          });
+        },
+        error: function() {
+          failSave('{{Erreur de communication : l\'exclusion de la pièce n\'a pas pu être confirmée. Vérifiez l\'état de la pièce avant de recommencer.}}');
+        },
+      });
+    },
+    function() {
+      releaseTopologyRescanReservation($rescan, snapshot, owner);
+      giveBackFocus();
+    },
+    dialog.danger ? 'btn-danger' : 'btn-primary'
+  );
+}
+
+function triggerPublierAction($button, portee, selection, reservation) {
+  var pendingState = reservation || setHaActionPendingState($button, '{{En cours...}}');
+  if (reservation) {
+    updateHaActionPendingLabel($button, '{{En cours...}}');
+  }
   executeHaAction('publier', portee, selection, {
     onSuccess: function(payload) {
       showHaActionFeedback(payload);
-      if (shouldRefreshPublishedScopeAfterHaAction(payload)) {
-        var preserveNavState = true;
-        refreshPublishedScopeSummary(preserveNavState);
-      }
       refreshBridgeStatus();
     },
     onError: function(message) {
       $('#div_alert').showAlert({message: message, level: 'danger'});
+      // Story 22.2 (Q8 A) : un échec change aussi le dernier résultat affiché par le bandeau.
+      refreshBridgeStatus();
     },
     onComplete: function() {
       restoreHaActionPendingState($button, pendingState);
+      notifyStatesChanged();
     },
   });
 }
 
-function triggerSupprimerAction($button, portee, selection) {
-  var pendingState = setHaActionPendingState($button, '{{Suppression...}}');
+function triggerSupprimerAction($button, portee, selection, reservation) {
+  var pendingState = reservation || setHaActionPendingState($button, '{{Suppression...}}');
+  if (reservation) {
+    updateHaActionPendingLabel($button, '{{Suppression...}}');
+  }
   executeHaAction('supprimer', portee, selection, {
     onSuccess: function(payload) {
       showHaActionFeedback(payload);
-      if (shouldRefreshPublishedScopeAfterHaAction(payload)) {
-        var preserveNavState = true;
-        refreshPublishedScopeSummary(preserveNavState);
-      }
       refreshBridgeStatus();
     },
     onError: function(message) {
       $('#div_alert').showAlert({message: message, level: 'danger'});
+      // Story 22.2 (Q8 A) : un échec change aussi le dernier résultat affiché par le bandeau.
+      refreshBridgeStatus();
     },
     onComplete: function() {
       restoreHaActionPendingState($button, pendingState);
+      notifyStatesChanged();
     },
   });
 }
 
-function confirmHaSupprimerAction(title, message, confirmLabel, onConfirm) {
-  if (typeof bootbox !== 'undefined' && bootbox && typeof bootbox.dialog === 'function') {
-    bootbox.dialog({
-      title: title,
-      message: '<div>' + message + '</div>',
-      buttons: {
-        cancel: {
-          label: '{{Annuler}}',
-          className: 'btn-default',
-        },
-        confirm: {
-          label: confirmLabel,
-          className: 'btn-danger',
-          callback: function() {
-            onConfirm();
-          },
-        },
+/* Front v2 (Lot 1) — étape 4 du guide : « Publier dans Home Assistant » = la relecture existante (scanTopology), même
+ * réservation que « Relire Jeedom », même budget client, mêmes messages, SANS la confirmation qui parle de retirer des
+ * entités : le guide ne propose ce bouton que tant que rien n'a encore été publié. `onDone(failed)` à la fin.
+ * Retourne false si une opération est déjà en cours (rien n'est envoyé). */
+function publishFromGuide(onDone) {
+  var $rescan = $('#bt_rescanTopology');
+  if ($rescan.length === 0 || window.jeedom2haRescanInProgress === true) return false;
+  var snapshot = setHaActionPendingState($rescan, '{{Relecture en cours…}}');
+  var owner = {};
+  window.jeedom2haRescanInProgress = true;
+  window.jeedom2haRescanOwner = owner;
+  triggerTopologyRescan($rescan, snapshot, owner, {
+    onComplete: function(failed) {
+      if (typeof onDone === 'function') onDone(failed);
+    },
+  });
+  return true;
+}
+
+/* Front v2 (Lot 1) — barre d'état relue toutes les 30 s tant que l'onglet est visible (lecture getBridgeStatus seule).
+ * S'arrête seul quand la page du plugin n'est plus affichée (navigation Jeedom sans rechargement). */
+var J2HA_BRIDGE_REFRESH_MS = 30000;
+function startBridgeStatusAutoRefresh() {
+  if (typeof window === 'undefined' || typeof window.setInterval !== 'function') return;
+  if (window.jeedom2haBridgeTimer) window.clearInterval(window.jeedom2haBridgeTimer);
+  window.jeedom2haBridgeTimer = window.setInterval(function() {
+    if ($('#span_healthBridge').length === 0) {
+      window.clearInterval(window.jeedom2haBridgeTimer);
+      window.jeedom2haBridgeTimer = null;
+      return;
+    }
+    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+    if (window.jeedom2haBridgeInflight === true) return;
+    refreshBridgeStatus();
+  }, J2HA_BRIDGE_REFRESH_MS);
+}
+
+/* Front v2 (Lot 1) — démarrage guidé (E1), « Vérifier l'installation… » (E7), ligne d'aide et nouvelles entrées du menu. */
+function setupGuide() {
+  if (typeof Jeedom2haGuide === 'undefined' || !Jeedom2haGuide || typeof Jeedom2haGuide.createGuide !== 'function') return;
+  if ($('#j2ha_v2_guide').length === 0) return;
+  var storage = null;
+  try { storage = window.localStorage; } catch (e) { storage = null; }
+  var openConfig = function() {
+    var $conf = $('.eqLogicAction[data-action="gotoPluginConf"]').first();
+    if ($conf.length) $conf.trigger('click');
+  };
+  var guide = Jeedom2haGuide.createGuide({
+    $: $,
+    bootbox: typeof bootbox !== 'undefined' ? bootbox : null,
+    storage: storage,
+    rooms: window.j2haRoomsTree || [],
+    // Une vue de travail ouverte par l'adresse (#j2ha-vue=…) n'est jamais recouverte par le guide.
+    canAutoShow: function() {
+      return !(window.location && typeof window.location.hash === 'string' && window.location.hash.indexOf('j2ha-vue=') !== -1);
+    },
+    // Front v2 (Lot 9a) : « Je l'ai vu » → la barre d'état passe à « Confirmé par vous » sans attendre la prochaine lecture.
+    onHaConfirmed: function() {
+      if (window.jeedom2haLastBridgeStatus !== undefined) renderHaHealth(window.jeedom2haLastBridgeStatus);
+    },
+    actions: {
+      openConfig: openConfig,
+      openChoose: function() {
+        var $choose = $('#bt_j2haChoosePublished');
+        if ($choose.length && !$choose.prop('hidden')) $choose.trigger('click');
+        else openConfig();
+      },
+      openFilter: function(key) {
+        var view = window.Jeedom2haWorkviewInstance;
+        if (view && typeof view.open === 'function' && view.open({filter: key}) !== false) return;
+        var page = window.Jeedom2haOverviewPage;
+        if (page && typeof page.setFilterExact === 'function') page.setFilterExact(key);
+      },
+      publish: publishFromGuide,
+      rescan: function() { $('#bt_rescanTopology').trigger('click'); },
+    },
+  });
+  window.Jeedom2haGuideInstance = guide;
+  var page = window.Jeedom2haOverviewPage;
+  if (page && typeof page.subscribe === 'function' && typeof page.snapshot === 'function') {
+    page.subscribe(function() { guide.onSnapshot(page.snapshot()); });
+    guide.onSnapshot(page.snapshot());
+  }
+  if (window.jeedom2haLastBridgeStatus !== undefined) guide.onStatus(window.jeedom2haLastBridgeStatus);
+  $('#bt_j2haOpenGuide').on('click', function() { guide.open(); });
+  $('#bt_j2haCheckInstall').on('click', function() { guide.openCheck(); });
+}
+
+/* Front v2 (Lot 6, E6) — « Choisir ce qui est publié… » : exécution d'un lot de changements d'exclusion.
+ * Écritures EXISTANTES, corps inchangés, une à la fois et dans l'ordre (`saveFilteringConfig` avec la `confidencePolicy` courante,
+ * `saveRoomExclusion`, `savePublicationOverride` / `revertPublicationOverride`), puis UNE seule relecture par le chemin de
+ * « Relire Jeedom » (`triggerTopologyRescan` : même réservation, même budget client, mêmes messages). Une écriture refusée arrête
+ * le lot : message chiffré, AUCUNE relecture (comme l'exclusion d'une pièce). `isUndo` : écritures inverses du bandeau « Annuler ».
+ * Retourne false si rien n'est envoyé (opération en cours, pont indisponible). */
+var J2HA_EXCLUSION_TOAST_MS = 10000;
+
+function j2haExclusionWriteError(write, data) {
+  if (!data || data.state !== 'ok') {
+    return (data && typeof data.result === 'string' && data.result) || '{{Le changement n\'a pas été enregistré.}}';
+  }
+  if (write.kind === 'plugins') {
+    return data.result && data.result.saved === true ? null : '{{Les plugins exclus n\'ont pas été enregistrés.}}';
+  }
+  if (write.kind === 'room') {
+    return data.result && Array.isArray(data.result.excluded_objects) ? null : '{{L\'exclusion de la pièce n\'a pas été enregistrée.}}';
+  }
+  var M = (typeof window !== 'undefined' && window.Jeedom2haMappingOverride) || (typeof Jeedom2haMappingOverride !== 'undefined' ? Jeedom2haMappingOverride : null);
+  return M && typeof M.readPublicationRequestError === 'function' ? M.readPublicationRequestError(data) : null;
+}
+
+function applyExclusionChanges(writes, info, isUndo) {
+  var $rescan = $('#bt_rescanTopology');
+  if (!writes || writes.length === 0 || $rescan.length === 0) return false;
+  if (window.jeedom2haRescanInProgress === true) {
+    $('#div_alert').showAlert({message: '{{Une opération est déjà en cours : réessayez dans un instant.}}', level: 'warning'});
+    return false;
+  }
+  if (!isHABridgeAvailable(window.jeedom2haLastBridgeStatus || null)) {
+    $('#div_alert').showAlert({message: '{{Démon ou MQTT indisponible : les changements ne peuvent pas être appliqués maintenant.}}', level: 'warning'});
+    return false;
+  }
+  var snapshot = setHaActionPendingState($rescan, '{{Enregistrement…}}');
+  var owner = {};
+  window.jeedom2haRescanInProgress = true;
+  window.jeedom2haRescanOwner = owner;
+  applyHAGating(window.jeedom2haLastBridgeStatus || null);
+  var page = window.Jeedom2haOverviewPage;
+  var done = 0;
+  var excludedObjects = null;
+  var syncRooms = function() {
+    if (excludedObjects && page && typeof page.setExcludedObjects === 'function') page.setExcludedObjects(excludedObjects);
+  };
+  var fail = function(text) {
+    syncRooms();
+    var counted = done + ' {{sur}} ' + writes.length + ' ' + (writes.length > 1 ? '{{changements enregistrés.}}' : '{{changement enregistré.}}');
+    $('#div_alert').showAlert({message: text + ' ' + counted + ' ' + '{{Rien n\'a été relu : vérifiez vos choix, puis lancez « Relire Jeedom ».}}', level: 'danger'});
+    releaseTopologyRescanReservation($rescan, snapshot, owner);
+    notifyStatesChanged();
+  };
+  var finish = function() {
+    syncRooms();
+    var refreshesBefore = window.jeedom2haBridgeRefreshes || 0;
+    triggerTopologyRescan($rescan, snapshot, owner, {
+      onComplete: function(failed) {
+        if (failed) {
+          $('#div_alert').showAlert({message: '{{Changements enregistrés, mais la relecture a échoué : relancez « Relire Jeedom ».}}', level: 'warning'});
+        } else {
+          showExclusionToast(info, isUndo);
+        }
+        if ((window.jeedom2haBridgeRefreshes || 0) === refreshesBefore) refreshBridgeStatus();
       },
     });
-    return;
-  }
-  if (window.confirm(message)) {
-    onConfirm();
-  }
+  };
+  var next = function() {
+    if (done === writes.length) { finish(); return; }
+    var write = writes[done];
+    $.ajax({
+      type: 'POST', url: 'plugins/jeedom2ha/core/ajax/jeedom2ha.ajax.php', data: write.data, dataType: 'json', timeout: 20000,
+      success: function(data) {
+        var error = j2haExclusionWriteError(write, data);
+        if (error) { fail(error); return; }
+        if (write.kind === 'room') excludedObjects = data.result.excluded_objects;
+        if (write.kind === 'plugins') {
+          window.j2haExcludedPlugins = write.data.excludedPlugins;
+          // Front v3 (Lot 3) : « En cas de doute » se règle dans le panneau ; la page garde la valeur enregistrée.
+          window.j2haConfidencePolicy = write.data.confidencePolicy;
+        }
+        done += 1;
+        next();
+      },
+      error: function() {
+        fail('{{Erreur de communication : le changement n\'a pas pu être confirmé.}}');
+      },
+    });
+  };
+  next();
+  return true;
 }
 
-function renderPublishedScopeSummary(result, navState) {
-  if (typeof Jeedom2haScopeSummary === 'undefined' || !Jeedom2haScopeSummary) {
-    $('#div_scopeSummaryContent').html('<div class="alert alert-danger" style="margin-bottom:0;">{{Module de synthèse indisponible côté UI}}</div>');
-    return;
-  }
-
-  var model = Jeedom2haScopeSummary.createModel(result || {});
-  $('#div_scopeSummaryContent').html(Jeedom2haScopeSummary.render(model));
-  var includedCount = (model && model.has_contract === true && model.global && model.global.counts)
-    ? _readHaActionCount(model.global.counts.inclus)
-    : 0;
-  $('.j2ha-ha-action[data-ha-action="republier"]').attr('data-scope-count', String(includedCount));
-  var publiesCount = (model && model.has_contract === true && model.global && model.global.counts)
-    ? _readHaActionCount(model.global.counts.publies)
-    : 0;
-  $('.j2ha-ha-action[data-ha-action="supprimer-recreer"]').attr('data-scope-publies', String(publiesCount));
-  _restoreNavState(navState || null);
-  applyHAGating(window.jeedom2haLastBridgeStatus || null);
-}
-
-function refreshPublishedScopeSummary(preserveNavState) {
-  var navState = preserveNavState ? _captureNavState() : null;
-  if (!preserveNavState) {
-    $('#div_scopeSummaryContent').html('<div class="text-muted">{{Chargement de la synthèse backend...}}</div>');
-  }
-  $.ajax({
-    type: 'POST',
-    url: 'plugins/jeedom2ha/core/ajax/jeedom2ha.ajax.php',
-    data: {action: 'getPublishedScopeForConsole'},
-    dataType: 'json',
-    timeout: 15000,
-    success: function(data) {
-      if (data.state !== 'ok') {
-        renderPublishedScopeSummary({
-          status: 'unavailable',
-          message: '{{Impossible de lire la synthèse backend}}',
-        }, null);
-        return;
+/* Bandeau de résultat (règle 3 : « Annuler » pendant 10 s). L'annulation rejoue les écritures inverses, puis une relecture. */
+function showExclusionToast(info, isUndo) {
+  var X = j2haExclusionsModule();
+  var $toast = $('#j2ha_v2_toast');
+  if (!X || $toast.length === 0 || !info) return;
+  if (window.jeedom2haExclusionToastTimer) window.clearTimeout(window.jeedom2haExclusionToastTimer);
+  $toast.empty();
+  var text = isUndo ? '{{Changement annulé.}}' : X.resultText(info.diff) + '.';
+  // Revue Codex (#394) : les équipements que « Annuler » ne rétablirait pas exactement sont nommés par leur nombre.
+  var blocked = info.diff && info.diff.undoBlocked ? info.diff.undoBlocked.length : 0;
+  var note = !isUndo && blocked > 0 ? ' ' + X.undoBlockedText(blocked) + '.' : '';
+  $toast.append($('<span></span>').text('✔ ' + text + ' ' + '{{Home Assistant est à jour.}}' + note));
+  var policy = window.j2haConfidencePolicy || 'sure_probable';
+  var inverse = isUndo ? [] : X.inverseWrites(info.model, info.changes, policy);
+  if (inverse.length > 0) {
+    var $undo = $('<button type="button" class="j2ha-v2-excl-undo"></button>').text('{{Annuler}}');
+    $undo.on('click', function() {
+      if (applyExclusionChanges(inverse, info, true) !== false) {
+        window.clearTimeout(window.jeedom2haExclusionToastTimer);
+        $toast.empty();
       }
-      renderPublishedScopeSummary(data.result || {
-        status: 'unavailable',
-        message: "{{Contrat published_scope indisponible : lancez d'abord une synchronisation.}}",
-      }, navState);
-    },
-    error: function() {
-      renderPublishedScopeSummary({
-        status: 'unavailable',
-        message: '{{Erreur de communication avec le backend}}',
-      }, null);
-    }
+    });
+    $toast.append($undo);
+  }
+  window.jeedom2haExclusionToastTimer = window.setTimeout(function() { $toast.empty(); }, J2HA_EXCLUSION_TOAST_MS);
+}
+
+/* Ouvre le panneau (une seule instance), positionné sur une pièce ou un équipement si demandé. */
+function openChoosePublished(opts) {
+  var X = j2haExclusionsModule();
+  if (!X || typeof X.createPanel !== 'function' || typeof bootbox === 'undefined') return false;
+  if (!window.Jeedom2haExclusionsPanel) {
+    window.Jeedom2haExclusionsPanel = X.createPanel({
+      $: $,
+      bootbox: bootbox,
+      rooms: function() { return window.j2haRoomsTree || []; },
+      snapshot: j2haPageSnapshot,
+      excludedPlugins: function() { return window.j2haExcludedPlugins || ''; },
+      confidencePolicy: function() { return window.j2haConfidencePolicy || 'sure_probable'; },
+      pluginNames: window.j2haPluginNames || {},
+      apply: function(writes, info) { return applyExclusionChanges(writes, info, false); },
+    });
+  }
+  return window.Jeedom2haExclusionsPanel.open(opts || {});
+}
+
+/* Points d'ouverture : bouton près des puces de la page, menu « ⋯ » d'une carte (avec « Republier la
+ * pièce », confirmation chiffrée, même route que la vue de la pièce). */
+function setupChoosePublished() {
+  var $choose = $('#bt_j2haChoosePublished');
+  $choose.prop('hidden', false).removeAttr('hidden');
+  $choose.on('click', function() { openChoosePublished({}); });
+  // Front v3 (Lot 3) : lien « Choisir ce qui est publié ↗ » de la configuration (`#j2ha-choisir`) : le panneau s'ouvre une fois,
+  // dès la première lecture des états (les nombres du pied en dépendent), puis l'adresse redevient celle de la page.
+  if (typeof window !== 'undefined' && window.location && window.location.hash === '#j2ha-choisir') {
+    var page = window.Jeedom2haOverviewPage;
+    var opened = false;
+    var openOnce = function() {
+      var snap = j2haPageSnapshot();
+      if (opened || !snap || !snap.kind || snap.kind === 'loading') return;
+      opened = true;
+      if (window.history && typeof window.history.replaceState === 'function') {
+        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      }
+      openChoosePublished({});
+    };
+    if (page && typeof page.subscribe === 'function') page.subscribe(openOnce);
+    openOnce();
+  }
+  // Front v3 (Lot 1) : une seule entrée « Choisir ce qui est publié… », le bouton près des puces (plus d'entrée dans le menu ⋯).
+  var cardOf = function(el) { return $(el).closest('.j2ha-room-card'); };
+  var roomIdOf = function(el) { return parseInt(cardOf(el).attr('data-object_id'), 10); };
+  var roomNameOf = function(id) {
+    var room = (window.j2haRoomsTree || []).filter(function(r) { return r && r.object_id === id; })[0];
+    return room ? String(room.object_name) : '';
+  };
+  $('#j2ha_roomCards .j2ha-room-choose').on('click', function(event) {
+    if (event && event.stopPropagation) event.stopPropagation();
+    openChoosePublished({roomId: roomIdOf(this)});
   });
+  $('#j2ha_roomCards .j2ha-card-republish').on('click', function(event) {
+    if (event && event.stopPropagation) event.stopPropagation();
+    var $button = $(this);
+    if ($button.prop('disabled')) return;
+    var id = roomIdOf(this);
+    var X = j2haExclusionsModule();
+    var dlg = X ? X.republishRoomDialog(j2haPageSnapshot(), window.j2haRoomsTree || [], id, roomNameOf(id)) : {
+      title: '{{Republier la pièce}}', lines: ['{{Renvoie les équipements publiés de cette pièce à Home Assistant, sans relire Jeedom.}}'], confirmLabel: '{{Republier la pièce}}',
+    };
+    var reservation = setHaActionPendingState($button, '{{Confirmation en cours…}}');
+    var $toggle = cardOf(this).find('.j2ha-menu-toggle').first();
+    confirmHaPublishAction(
+      escapeRoomExclusionText(dlg.title),
+      j2haDialogMessage(dlg.lines),
+      dlg.confirmLabel,
+      function() { triggerPublierAction($button, 'piece', [id], reservation); },
+      function() {
+        restoreHaActionPendingState($button, reservation);
+        if ($toggle.length) $toggle.focus();
+      }
+    );
+  });
+}
+
+// Confirmation forte (bouton rouge) ; `onCancel` libère le bouton réservé à l'ouverture (R1-C).
+function confirmHaSupprimerAction(title, message, confirmLabel, onConfirm, onCancel) {
+  confirmHaPublishAction(title, message, confirmLabel, onConfirm, onCancel, 'btn-danger');
 }
 
 $(function() {
-  // Refresh MQTT badge on page load (no auto-refresh)
+  // Barre d'état lue au chargement, puis toutes les 30 s tant que l'onglet est visible (front v2, Lot 1).
   refreshBridgeStatus();
+  startBridgeStatusAutoRefresh();
+  setupGuide();
+  setupChoosePublished();
 
-  // Story 4.5 — tableau hiérarchique unique (global -> pièce -> équipement)
-  $('#div_scopeSummaryContent').on('click', '.j2ha-row-toggle', function() {
-    _toggleScopeSummaryHierarchyRow($(this));
-  });
-
-  // Story 4.5 — badge Écart équipement = point d'entrée diagnostic unique (eq_id stable).
-  $('#div_scopeSummaryContent').on('click', '.j2ha-ecart-clickable', function(event) {
-    event.preventDefault();
-    event.stopPropagation();
-    var eqId = parseInt($(this).attr('data-eq-id'), 10);
-    if (!Number.isFinite(eqId) || eqId <= 0) {
-      return;
-    }
-    var request = {
-      eq_id: eqId,
-      source: 'home-ecart-badge',
-      timestamp: Date.now(),
-    };
-    window.jeedom2haHomeDiagnosticTarget = request;
-    $(document).trigger('jeedom2ha:diagnostic-open-request', request);
-    $('.eqLogicAction[data-action=diagnostic]').first().trigger('click');
-  });
-
-  $('#div_scopeSummaryContent').on('keydown', '.j2ha-ecart-clickable', function(event) {
-    if (event.key !== 'Enter' && event.key !== ' ') {
-      return;
-    }
-    event.preventDefault();
-    $(this).trigger('click');
-  });
-
-  $('#div_scopeSummaryContent').on('click', '.j2ha-action-ha-btn[data-ha-action="publier"]', function(event) {
-    event.preventDefault();
-    event.stopPropagation();
+  $('#bt_rescanTopology').on('click', function() {
     var $button = $(this);
-    if ($button.prop('disabled')) {
-      return;
-    }
-    var eqId = parseInt($button.attr('data-eq-id'), 10);
-    if (!Number.isFinite(eqId) || eqId <= 0) {
-      return;
-    }
-    triggerPublierAction($button, 'equipement', [eqId]);
+    if ($button.prop('disabled') || window.jeedom2haRescanInProgress === true) return;
+    var snapshot = setHaActionPendingState($button, '{{Confirmation en cours…}}');
+    var owner = {};
+    window.jeedom2haRescanInProgress = true;
+    window.jeedom2haRescanOwner = owner;
+    confirmTopologyRescan(function() {
+      triggerTopologyRescan($button, snapshot, owner);
+    }, function() {
+      releaseTopologyRescanReservation($button, snapshot, owner);
+    });
   });
 
-  // Story 5.3 — Click handler équipement Supprimer avec confirmation forte
-  $('#div_scopeSummaryContent').on('click', '.j2ha-action-ha-btn[data-ha-action="supprimer"]', function(event) {
+  // Front v3 (Lot 1) — « Appliquer (n) » : envoie à Home Assistant les n équipements « À appliquer ». Aucune action nouvelle :
+  // c'est la route de « Appliquer » de la fiche d'un équipement (`executeHaAction`, intention « publier », portée
+  // « equipement »), avec la liste des équipements en attente lue dans la copie des états (aucune requête de plus).
+  // Le démon y prend la même décision que la relecture (réglages relus au clic) : publication, mise à jour ou retrait.
+  // Confirmation chiffrée (publiés / retirés) ; même réservation, même budget client, mêmes messages que « Republier tout ».
+  $('#bt_j2haApply').on('click', function(event) {
     event.preventDefault();
-    event.stopPropagation();
     var $button = $(this);
-    if ($button.prop('disabled')) {
+    var page = window.Jeedom2haOverviewPage;
+    if ($button.prop('disabled') || window.jeedom2haRescanInProgress === true || !page || typeof page.toApplyIds !== 'function') {
       return;
     }
-    var eqId = parseInt($button.attr('data-eq-id'), 10);
-    if (!Number.isFinite(eqId) || eqId <= 0) {
+    var ids = page.toApplyIds();
+    if (ids.length === 0) {
       return;
     }
-    var eqName = $button.closest('tr').find('td:first').text().trim() || '{{Équipement}}';
-    confirmHaSupprimerAction(
-      '{{Supprimer puis recréer dans Home Assistant}}',
-      '{{Supprimer}} "' + eqName + '" {{de Home Assistant.}}'
-        + '<br><br><strong>{{Attention}}</strong> : {{l\'historique, les dashboards, les automatisations et l\'entity_id liés à cette entité peuvent être impactés.}}',
-      '{{Supprimer 1 équipement}}',
-      function() {
-        triggerSupprimerAction($button, 'equipement', [eqId]);
-      }
-    );
-  });
-
-  $('#div_scopeSummaryContent').on('click', '.j2ha-piece-action-btn[data-ha-action="publier"]', function(event) {
-    event.preventDefault();
-    event.stopPropagation();
-    var $button = $(this);
-    if ($button.prop('disabled')) {
-      return;
-    }
-    var pieceId = parseInt($button.attr('data-piece-id'), 10);
-    if (!Number.isFinite(pieceId) || pieceId <= 0) {
-      return;
-    }
-    var pieceName = $button.attr('data-piece-name') || '{{Pièce}}';
-    var includedCount = _readHaActionCount($button.attr('data-piece-equipements-inclus'));
+    var reservation = setHaActionPendingState($button, '{{Confirmation en cours…}}');
+    var dlg = page.applyDialog();
     confirmHaPublishAction(
-      '{{Republier la pièce}}',
-      pieceName + ' — ' + includedCount + ' {{équipements inclus. Confirmer ?}}',
-      '{{Republier}} ' + includedCount + ' {{équipements}}',
+      escapeRoomExclusionText(dlg.title),
+      j2haDialogMessage(dlg.lines),
+      escapeRoomExclusionText(dlg.confirmLabel),
       function() {
-        triggerPublierAction($button, 'piece', [pieceId]);
+        triggerPublierAction($button, 'equipement', ids, reservation);
+      },
+      function() {
+        restoreHaActionPendingState($button, reservation);
       }
     );
   });
 
-  // Story 5.3 — Click handler pièce Supprimer avec confirmation forte
-  $('#div_scopeSummaryContent').on('click', '.j2ha-piece-action-btn[data-ha-action="supprimer"]', function(event) {
-    event.preventDefault();
-    event.stopPropagation();
-    var $button = $(this);
-    if ($button.prop('disabled')) {
-      return;
-    }
-    var pieceId = parseInt($button.attr('data-piece-id'), 10);
-    if (!Number.isFinite(pieceId) || pieceId <= 0) {
-      return;
-    }
-    var pieceName = $button.attr('data-piece-name') || '{{Pièce}}';
-    var publiesCount = _readHaActionCount($button.attr('data-piece-publies'));
-    confirmHaSupprimerAction(
-      '{{Supprimer puis recréer dans Home Assistant}}',
-      '{{Supprimer}} "' + pieceName + '" — ' + publiesCount + ' {{équipement(s) publié(s).}}'
-        + '<br><br><strong>{{Attention}}</strong> : {{l\'historique, les dashboards, les automatisations et l\'entity_id liés à ces entités peuvent être impactés.}}',
-      '{{Supprimer}} ' + publiesCount + ' {{équipements}}',
-      function() {
-        triggerSupprimerAction($button, 'piece', [pieceId]);
-      }
-    );
-  });
-
-  refreshPublishedScopeSummary();
-
-  $('#bt_refreshScopeSummary').on('click', function() {
-    refreshPublishedScopeSummary(); // rafraîchissement manuel : repart de l'état initial
-  });
-
+  // Story 20.3 (Q2b=A) — boutons globaux : confirmations sans nombre (aucune synthèse ne
+  // fournit de décompte, et l'interface ne recalcule jamais une décision).
   $('.j2ha-ha-action[data-ha-action="republier"]').on('click', function(event) {
     event.preventDefault();
     var $button = $(this);
     if ($button.prop('disabled')) {
       return;
     }
-    var includedCount = _readHaActionCount($button.attr('data-scope-count'));
+    // R1-C : le bouton est réservé dès l'ouverture de la confirmation (pas deux boîtes).
+    var reservation = setHaActionPendingState($button, '{{Confirmation en cours…}}');
+    // Front v2 (Lot 6, E9) : bouton chiffré par le nombre d'équipements publiés (copie des états en mémoire, aucune requête).
+    var dlg = j2haExclusionsModule() ? j2haExclusionsModule().republishAllDialog(j2haPageSnapshot()) : {
+      title: '{{Republier tout}}', lines: ['{{Renvoie les équipements publiés à Home Assistant, sans relire Jeedom.}}'], confirmLabel: '{{Republier tout}}',
+    };
     confirmHaPublishAction(
-      '{{Republier dans Home Assistant}}',
-      '{{Republier dans Home Assistant}} — ' + includedCount + ' {{équipements inclus. Confirmer ?}}',
-      '{{Republier}} ' + includedCount + ' {{équipements}}',
+      escapeRoomExclusionText(dlg.title),
+      j2haDialogMessage(dlg.lines),
+      dlg.confirmLabel,
       function() {
-        triggerPublierAction($button, 'global', ['all']);
+        triggerPublierAction($button, 'global', ['all'], reservation);
+      },
+      function() {
+        restoreHaActionPendingState($button, reservation);
       }
     );
   });
@@ -646,14 +1065,23 @@ $(function() {
     if ($button.prop('disabled')) {
       return;
     }
-    var publiesCount = _readHaActionCount($button.attr('data-scope-publies'));
+    var reservation = setHaActionPendingState($button, '{{Confirmation en cours…}}');
+    // Front v2 (Lot 6, E9) : équipements et entités présents dans Home Assistant comptés depuis la copie des états en mémoire ;
+    // bouton rouge « Supprimer N entités ». L'identifiant `data-ha-action="supprimer-recreer"` est conservé (gate).
+    var dlg = j2haExclusionsModule() ? j2haExclusionsModule().deleteAllDialog(j2haPageSnapshot()) : {
+      title: '{{Supprimer tout de Home Assistant}}',
+      lines: ['{{Nombre d\'entités inconnu pour l\'instant : la lecture des états n\'est pas disponible.}}', '{{L\'historique, les tableaux de bord et les automatisations qui les utilisent seront touchés.}}', '{{Rien n\'est recréé automatiquement : utilisez « Republier tout » pour les remettre. Cette action ne s\'annule pas.}}'],
+      confirmLabel: '{{Supprimer tout}}',
+    };
     confirmHaSupprimerAction(
-      '{{Supprimer puis recréer dans Home Assistant}}',
-      '{{Supprimer puis recréer dans Home Assistant}} — ' + publiesCount + ' {{équipement(s) publié(s).}}'
-        + '<br><br><strong>{{Attention}}</strong> : {{l\'historique, les dashboards, les automatisations et l\'entity_id liés à ces entités peuvent être impactés.}}',
-      '{{Supprimer}} ' + publiesCount + ' {{équipements}}',
+      escapeRoomExclusionText(dlg.title),
+      j2haDialogMessage(dlg.lines),
+      dlg.confirmLabel,
       function() {
-        triggerSupprimerAction($button, 'global', ['all']);
+        triggerSupprimerAction($button, 'global', ['all'], reservation);
+      },
+      function() {
+        restoreHaActionPendingState($button, reservation);
       }
     );
   });
@@ -673,7 +1101,7 @@ $(function() {
         pseudonymize: $('#cb_pseudonymize').is(':checked') ? '1' : '0'
       },
       dataType: 'json',
-      timeout:  30000,
+      timeout:  (typeof Jeedom2haActionBudget !== 'undefined' && Jeedom2haActionBudget.CLIENT_TIMEOUT_MS) || 90000,
       success: function (data) {
         $btn.prop('disabled', false);
         if (data.state !== 'ok') {
@@ -690,6 +1118,43 @@ $(function() {
         anchor.click();
         URL.revokeObjectURL(url);
         $status.removeClass('label').addClass('label label-success').text('{{Diagnostic téléchargé}}');
+      },
+      error: function () {
+        $btn.prop('disabled', false);
+        $status.removeClass('label').addClass('label label-danger').text('{{Erreur de communication}}');
+      }
+    });
+  });
+
+  // Export de décision — Story 24.2 (lecture seule : identifiants seulement, aucun nom)
+  $('#bt_exportDecision').on('click', function () {
+    var $btn    = $(this);
+    var $status = $('#span_decisionExportResult');
+    $btn.prop('disabled', true);
+    $status.removeClass('label-success label-danger').addClass('label').text('{{Export en cours…}}').show();
+
+    $.ajax({
+      type:     'POST',
+      url:      'plugins/jeedom2ha/core/ajax/jeedom2ha.ajax.php',
+      data:     { action: 'getDecisionExport' },
+      dataType: 'json',
+      timeout:  (typeof Jeedom2haActionBudget !== 'undefined' && Jeedom2haActionBudget.CLIENT_TIMEOUT_MS) || 90000,
+      success: function (data) {
+        $btn.prop('disabled', false);
+        if (data.state !== 'ok') {
+          $status.removeClass('label').addClass('label label-danger').text(data.result || '{{Erreur export}}');
+          return;
+        }
+        var json   = JSON.stringify(data.result, null, 2);
+        var blob   = new Blob([json], {type: 'application/json'});
+        var url    = URL.createObjectURL(blob);
+        var today  = new Date().toISOString().slice(0, 10);
+        var anchor = document.createElement('a');
+        anchor.href     = url;
+        anchor.download = 'jeedom2ha-decision-export-' + today + '.json';
+        anchor.click();
+        URL.revokeObjectURL(url);
+        $status.removeClass('label').addClass('label label-success').text('{{Export de décision téléchargé}}');
       },
       error: function () {
         $btn.prop('disabled', false);
@@ -770,394 +1235,3 @@ function addCmdToTable(_cmd) {
     }
   })
 }
-
-$('.eqLogicAction[data-action=diagnostic]').on('click', function() {
-  $.ajax({
-    type: 'POST',
-    url: 'plugins/jeedom2ha/core/ajax/jeedom2ha.ajax.php',
-    data: {action: 'getDiagnostics'},
-    dataType: 'json',
-    error: function(request, status, error) {
-      handleAjaxError(request, status, error);
-    },
-    success: function(data) {
-      if (data.state != 'ok') {
-        $('#div_alert').showAlert({message: data.result, level: 'danger'});
-        return;
-      }
-      
-      var equipments = [];
-      if (data.result && data.result.payload && data.result.payload.equipments) {
-        equipments = data.result.payload.equipments;
-      }
-
-      if (equipments.length === 0) {
-        bootbox.alert("{{Aucune donnée de couverture disponible. Le diagnostic nécessite qu'une synchronisation ait eu lieu.}}");
-        return;
-      }
-      
-      var reasonLabels = {
-        // Codes de publication (état publié partiel)
-        'sure': 'Mapping identifié avec certitude (partiel)',
-        'probable': 'Mapping probable détecté',
-        // Couverture / scope
-        'ambiguous_skipped': 'Ambiguïté détectée (plusieurs types possibles)',
-        'no_mapping': 'Aucun mapping compatible trouvé',
-        'no_supported_generic_type': 'Type générique non supporté',
-        'no_generic_type_configured': 'Types génériques non configurés sur les commandes',
-        'probable_skipped': 'Confiance probable — politique de publication "sûr uniquement"',
-        // Configuration (décision utilisateur ou état Jeedom)
-        'no_commands': 'Équipement sans commandes exploitables',
-        'disabled_eqlogic': 'Équipement désactivé dans Jeedom',
-        'disabled': 'Équipement désactivé dans Jeedom',
-        'excluded_eqlogic': 'Exclu manuellement de la publication',
-        'excluded_by_user': 'Exclu manuellement par l\'utilisateur',
-        'excluded_plugin': 'Plugin source exclu de la publication',
-        'excluded_object': 'Pièce exclue de la publication',
-        'low_confidence': 'Confiance trop faible pour publication',
-        // Infrastructure (pannes publiables — réservé au bandeau global et au résultat de publication)
-        'discovery_publish_failed': 'Échec de publication MQTT (infrastructure)',
-        'local_availability_publish_failed': 'Échec de publication de la disponibilité (infrastructure)'
-      };
-
-      var getStatusLabel = function(status) {
-        if (status === 'Publié') return '<span class="label label-success">' + status + '</span>';
-        if (status === 'Exclu') return '<span class="label label-default">' + status + '</span>';
-        if (status === 'Ambigu') return '<span class="label label-warning">' + status + '</span>';
-        if (status === 'Non supporté') return '<span class="label label-default" style="background-color:#666!important;">' + status + '</span>';
-        if (status === 'Incident infrastructure') return '<span class="label label-danger">' + status + '</span>';
-        return '<span class="label label-default">' + status + '</span>';
-      };
-
-      var getConfidenceLabel = function(conf) {
-        if (conf === 'Sûr') return '<span class="label label-success">' + conf + '</span>';
-        if (conf === 'Probable') return '<span class="label label-info">' + conf + '</span>';
-        if (conf === 'Ambigu') return '<span class="label label-warning">' + conf + '</span>';
-        return '<span class="label" style="background-color:#777!important;color:#fff!important;">' + conf + '</span>';
-      };
-
-      // Story 4.6 — AC 2 : badge Écart du diagnostic (lecture stricte backend).
-      var getEcartBadge = (typeof Jeedom2haDiagnosticHelpers !== 'undefined')
-        ? function(ecart) { return Jeedom2haDiagnosticHelpers.getEcartBadgeHtml(ecart); }
-        : function(ecart) {
-            if (ecart === true) return '<span class="label label-warning">Ecart</span>';
-            if (ecart === false) return '<span class="label label-success">Aligne</span>';
-            return '<span class="label label-default">&mdash;</span>';
-          };
-
-      // AC4 — Reason codes de typage → lien contextualisé vers #commandtab
-      var commandTabReasonCodes = {
-        'no_generic_type_configured': true,  // taxonomie fermée AC2
-        'ambiguous_skipped': true,
-        'no_supported_generic_type': true    // rétro-compat ancien backend
-      };
-
-      // AC3 — Accordéon homogène en 5 sections fixes pour TOUS les équipements
-      var buildDetailRow = function(eq) {
-        var tr = eq.traceability || {};
-        var observedCmds = tr.observed_commands || [];
-        var typingTrace = tr.typing_trace || [];
-        var dt = tr.decision_trace || {};
-        var pt = tr.publication_trace || {};
-
-        var closedReason = dt.reason_code || '';
-        var isPublished = (eq.status === 'Publié');
-        // AC4: lien #commandtab pour causes de typage (taxonomie fermée ou legacy)
-        var linkToCommandTab = commandTabReasonCodes[closedReason] || commandTabReasonCodes[eq.reason_code];
-
-        // Use !important on TR and TD to resist Jeedom/Bootstrap hover overrides
-        var html = '<tr class="diag-detail-row" style="display:none;background:transparent!important;">';
-        html += '<td colspan="6" style="background:transparent!important;padding:12px 20px;border-top:none;">';
-
-        // --- Section 1 : Commandes observées ---
-        html += '<div style="margin-bottom:10px;"><strong>{{Commandes observées}}</strong>';
-        if (observedCmds.length > 0) {
-          html += '<ul style="margin:4px 0 0 16px;">';
-          for (var i = 0; i < observedCmds.length; i++) {
-            var oc = observedCmds[i];
-            var gt = oc.generic_type
-              ? '<span style="background-color:#e8e8e8;color:#333;padding:1px 4px;border-radius:3px;font-size:0.85em;font-family:monospace;border:1px solid #ccc;">' + oc.generic_type + '</span>'
-              : '<em style="color:#aaa;">{{Aucun type}}</em>';
-            html += '<li><span style="font-weight:600;font-family:monospace;">' + oc.name + '</span> <span style="color:#aaa;font-size:0.8em;">(#' + oc.id + ')</span> \u2192 ' + gt + '</li>';
-          }
-          html += '</ul>';
-        } else {
-          html += ' <span style="color:#aaa;font-style:italic;">{{Aucune commande observée}}</span>';
-        }
-        html += '</div>';
-
-        // --- Section 2 : Typage Jeedom (configured_type vs used_type — AC1) ---
-        html += '<div style="margin-bottom:10px;"><strong>{{Typage Jeedom}}</strong>';
-        if (typingTrace.length > 0) {
-          html += '<ul style="margin:4px 0 0 16px;">';
-          for (var j = 0; j < typingTrace.length; j++) {
-            var tt = typingTrace[j];
-            html += '<li style="color:#2f7d32;"><i class="fas fa-check-circle" style="margin-right:5px;font-size:0.9em;"></i>';
-            html += ' <span style="font-family:monospace;font-size:0.9em;">' + tt.logical_role + '</span>';
-            html += ' <span style="color:#aaa;font-size:0.8em;">(#' + tt.command_id + ')</span>';
-            // Afficher configured_type → used_type (distincts si déviation heuristique)
-            var confType = tt.configured_type || '<em style="color:#aaa;">{{—}}</em>';
-            var usedType = tt.used_type || '<em style="color:#aaa;">{{—}}</em>';
-            if (tt.configured_type && tt.used_type && tt.configured_type !== tt.used_type) {
-              html += ' \u2014 <span style="color:#888;font-size:0.8em;">{{configuré}}</span> <span style="background-color:#fff3e0;color:#e65100;padding:1px 4px;border-radius:3px;font-size:0.85em;font-family:monospace;border:1px solid #ffe0b2;">' + confType + '</span>';
-              html += ' \u2192 <span style="color:#888;font-size:0.8em;">{{utilisé}}</span> <span style="background-color:#e8f5e9;color:#2e7d32;padding:1px 4px;border-radius:3px;font-size:0.85em;font-family:monospace;border:1px solid #c8e6c9;">' + usedType + '</span>';
-            } else {
-              html += ' \u2014 <span style="background-color:#e8f5e9;color:#2e7d32;padding:1px 4px;border-radius:3px;font-size:0.85em;font-family:monospace;border:1px solid #c8e6c9;">' + usedType + '</span>';
-            }
-            html += '</li>';
-          }
-          html += '</ul>';
-        }
-        if (eq.unmatched_commands && eq.unmatched_commands.length > 0) {
-          html += '<ul style="margin:4px 0 0 16px;">';
-          for (var k = 0; k < eq.unmatched_commands.length; k++) {
-            var uc = eq.unmatched_commands[k];
-            var ucGt = uc.generic_type ? uc.generic_type : '{{Aucun}}';
-            html += '<li style="color:#d32f2f;"><i class="fas fa-exclamation-circle" style="margin-right:5px;font-size:0.9em;"></i>';
-            html += ' <span style="font-family:monospace;font-size:0.9em;">' + uc.cmd_name + '</span>';
-            html += ' <span style="color:#aaa;font-size:0.8em;">(#' + uc.cmd_id + ')</span>';
-            html += ' \u2014 <em>{{non mappé}}</em> : <span style="background-color:#ffebee;color:#c62828;padding:1px 4px;border-radius:3px;font-size:0.85em;font-family:monospace;border:1px solid #ffcdd2;">' + ucGt + '</span></li>';
-          }
-          html += '</ul>';
-        }
-        if (typingTrace.length === 0 && (!eq.unmatched_commands || eq.unmatched_commands.length === 0)) {
-          html += ' <span style="color:#aaa;font-style:italic;">{{Aucun typage appliqué}}</span>';
-        }
-        if (eq.detected_generic_types && eq.detected_generic_types.length > 0) {
-          html += '<div style="margin-top:4px;"><em>{{Types détectés}}&nbsp;: </em>';
-          for (var g = 0; g < eq.detected_generic_types.length; g++) {
-            if (g > 0) html += ', ';
-            html += '<span style="background-color:#e8e8e8;color:#333;padding:1px 4px;border-radius:3px;font-size:0.85em;font-family:monospace;border:1px solid #ccc;">' + eq.detected_generic_types[g] + '</span>';
-          }
-          html += '</div>';
-        }
-        html += '</div>';
-
-        // --- Section 3 : Logique de décision (decision_trace sémantique) ---
-        html += '<div style="margin-bottom:10px;"><strong>{{Logique de décision}}</strong>';
-        // Type HA détecté + confiance (depuis decision_trace)
-        var entityTypeLabels = {
-          'light': '{{Lumière}}', 'cover': '{{Ouvrant}}', 'switch': '{{Prise / Switch}}',
-          'sensor': '{{Capteur}}', 'binary_sensor': '{{Capteur binaire}}'
-        };
-        var closedConfLabels = {
-          'sure': '{{Sûr}}', 'probable': '{{Probable}}', 'ambiguous': '{{Ambigu}}', 'ignore': '{{Ignoré}}'
-        };
-        if (dt.ha_entity_type) {
-          var typeLabel = entityTypeLabels[dt.ha_entity_type] || dt.ha_entity_type;
-          html += '<div style="margin-top:4px;font-size:0.9em;">';
-          html += '<span style="color:#555;">{{Type HA}}&nbsp;: </span><strong>' + typeLabel + '</strong>';
-          if (dt.confidence && dt.confidence !== 'ignore') {
-            var confLabel = closedConfLabels[dt.confidence] || dt.confidence;
-            html += ' <span style="color:#aaa;margin-left:8px;">\u2014 {{confiance}}&nbsp;: ' + confLabel + '</span>';
-          }
-          html += '</div>';
-        }
-        // Cause métier (detail) ou message de succès
-        if (eq.detail) {
-          html += '<div style="margin-top:4px;color:#555;">' + eq.detail + '</div>';
-        } else if (isPublished) {
-          html += '<div style="margin-top:4px;color:#2f7d32;">{{Mapping réussi \u2014 équipement éligible et publié.}}</div>';
-        }
-        if (eq.v1_limitation) {
-          html += '<div style="margin-top:6px;"><span class="label label-default">{{Hors périmètre V1 — Home Assistant}}</span>';
-          html += ' <small style="margin-left:6px;color:#888;">{{Ce type d\'équipement n\'est pas encore couvert vers Home Assistant dans cette version.}}</small></div>';
-        }
-        html += '</div>';
-
-        // --- Section 4 : Résultat de publication ---
-        html += '<div style="margin-bottom:10px;"><strong>{{Résultat de publication}}</strong> ';
-        var pubResult = pt.last_discovery_publish_result || 'not_attempted';
-        if (pubResult === 'success') {
-          html += '<span class="label label-success">{{Succès}}</span>';
-        } else if (pubResult === 'failed') {
-          html += '<span class="label label-danger">{{Échec}}</span>';
-        } else {
-          html += '<span class="label label-default">{{Non tenté}}</span>';
-        }
-        html += '</div>';
-
-        // --- Section 5 : Action recommandée ---
-        html += '<div><strong>{{Action recommandée}}</strong>';
-        if (eq.status === 'Publié' && (!eq.unmatched_commands || eq.unmatched_commands.length === 0)) {
-          html += '<div style="margin-top:4px;color:#2f7d32;"><i class="fas fa-check-circle" style="margin-right:5px;"></i>{{Aucune action requise. L\'équipement est correctement exposé.}}</div>';
-        } else if (eq.remediation) {
-          html += '<div style="margin-top:4px;">' + eq.remediation + '</div>';
-          if (eq.eq_type_name) {
-            var href = linkToCommandTab
-              ? 'index.php?v=d&m=' + eq.eq_type_name + '&p=' + eq.eq_type_name + '&id=' + eq.eq_id + '#commandtab'
-              : 'index.php?v=d&m=' + eq.eq_type_name + '&p=' + eq.eq_type_name + '&id=' + eq.eq_id;
-            html += '<div style="margin-top:6px;"><a href="' + href + '" target="_blank" class="btn btn-xs btn-default">';
-            html += '<i class="fas fa-external-link-alt"></i> {{Configurer dans Jeedom}}</a></div>';
-          }
-        } else {
-          html += '<div style="margin-top:4px;color:#aaa;font-style:italic;">{{Aucune action disponible.}}</div>';
-        }
-        html += '</div>';
-
-        html += '</td></tr>';
-        return html;
-      };
-
-      var renderTable = function(filterText) {
-        filterText = (filterText || '').toLowerCase();
-
-        // Story 4.6 — AC 5 : in-scope only.
-        // Le diagnostic standard n'affiche que les équipements inclus dans le périmètre.
-        // Les exclus restent absents par design de la vue diagnostic standard.
-        var inScopeEquipments = equipments.filter(function(eq) {
-          return (eq.perimetre || '') === 'inclus';
-        });
-
-        // Group by object_name and apply user filter
-        var byObject = {};
-        var matchCount = 0;
-        for (var i = 0; i < inScopeEquipments.length; i++) {
-          var eq = inScopeEquipments[i];
-          var objName = eq.object_name || "Aucun";
-
-          if (filterText !== '') {
-             var searchStr = (objName + ' ' + eq.name + ' ' + eq.status + ' ' + (reasonLabels[eq.reason_code] || '')).toLowerCase();
-             if (searchStr.indexOf(filterText) === -1) continue;
-          }
-
-          if (!byObject[objName]) {
-            byObject[objName] = [];
-          }
-          byObject[objName].push(eq);
-          matchCount++;
-        }
-
-        // Story 4.6 — AC 2 : 6 colonnes exactes et ordonnées : Piece | Nom | Ecart | Statut | Confiance | Raison.
-        var html = '<table class="table table-bordered table-condensed" id="table_diagnostic" style="width:100%;table-layout:auto;">';
-        html += '<thead><tr><th>{{Piece}}</th><th>{{Nom}}</th><th style="width:80px;">{{Ecart}}</th><th style="width:120px;">{{Statut}}</th><th style="width:100px;">{{Confiance}}</th><th>{{Raison}}</th></tr></thead>';
-        html += '<tbody>';
-
-        var objects = Object.keys(byObject).sort();
-        for (var objIdx = 0; objIdx < objects.length; objIdx++) {
-          var objName = objects[objIdx];
-          var eqs = byObject[objName];
-
-          for (var eqIdx = 0; eqIdx < eqs.length; eqIdx++) {
-            var eq = eqs[eqIdx];
-            var reasonDescription = reasonLabels[eq.reason_code] || '';
-            // Accordéon disponible pour TOUS les équipements in-scope (y compris Publié)
-            var chevron = '<i class="fas fa-chevron-right diag-chevron" style="margin-right:6px;font-size:0.8em;color:#aaa;transition:transform 0.15s;"></i>';
-
-            // Encode enriched data as JSON in data attribute (inclut traceability)
-            var detailData = JSON.stringify({
-              eq_id: eq.eq_id,
-              eq_type_name: eq.eq_type_name || '',
-              detail: eq.detail || '',
-              remediation: eq.remediation || '',
-              v1_limitation: eq.v1_limitation || false,
-              unmatched_commands: eq.unmatched_commands || [],
-              matched_commands: eq.matched_commands || [],
-              detected_generic_types: eq.detected_generic_types || [],
-              reason_code: eq.reason_code,
-              status: eq.status,
-              traceability: eq.traceability || {}
-            });
-
-            // Story 4.6 — AC 6 : data-eq-id sur chaque ligne pour le ciblage depuis la home.
-            html += '<tr class="diag-expandable" style="cursor:pointer;" data-eq-id="' + eq.eq_id + '" data-detail=\'' + detailData.replace(/'/g, '&#39;') + '\'>';
-            html += '<td style="vertical-align:middle;"><strong>' + objName + '</strong></td>';
-            html += '<td style="white-space:nowrap;">' + chevron + eq.name + '</td>';
-            // Story 4.6 — AC 2 : colonne Écart (nouvelle, avant Statut).
-            html += '<td>' + getEcartBadge(eq.ecart) + '</td>';
-            var partialSuffix = '';
-            if (eq.status === 'Publié' && eq.unmatched_commands && eq.unmatched_commands.length > 0) {
-              partialSuffix = ' <span class="text-muted" style="font-size:0.85em">(partiel)</span>';
-            }
-            html += '<td>' + getStatusLabel(eq.status) + partialSuffix + '</td>';
-            html += '<td>' + getConfidenceLabel(eq.confidence) + '</td>';
-            // Story 4.6 — AC 2 : Raison lisible (pas de reason_code interne exposé).
-            html += '<td><span style="font-size:0.9em;">' + reasonDescription + '</span></td>';
-            html += '</tr>';
-
-            html += buildDetailRow(eq);
-          }
-        }
-
-        if (matchCount === 0) {
-           html += '<tr><td colspan="6" class="text-center"><i>{{Aucun résultat pour cette recherche}}</i></td></tr>';
-        }
-
-        html += '</tbody></table>';
-        return html;
-      };
-
-      var bindAccordion = function(container) {
-        $(container).off('click', '.diag-expandable').on('click', '.diag-expandable', function() {
-          var $row = $(this);
-          var $detail = $row.next('.diag-detail-row');
-          var isOpen = $detail.is(':visible');
-
-          // Close all open detail rows
-          $(container).find('.diag-detail-row:visible').hide();
-          $(container).find('.diag-chevron').css('transform', '');
-
-          if (!isOpen) {
-            $detail.show();
-            $row.find('.diag-chevron').css('transform', 'rotate(90deg)');
-          }
-        });
-      };
-
-      var modalHtml = '<div style="margin-bottom:10px;">';
-      modalHtml += '<div class="input-group">';
-      modalHtml += '<span class="input-group-addon"><i class="fas fa-search"></i></span>';
-      modalHtml += '<input type="text" id="in_searchDiagnostic" class="form-control" placeholder="{{Filtrer par équipement, pièce, statut ou raison...}}">';
-      modalHtml += '</div>';
-      modalHtml += '</div>';
-      modalHtml += '<div id="div_diagnosticTable" style="max-height:calc(100vh - 250px);overflow-y:auto;">' + renderTable() + '</div>';
-
-      bootbox.dialog({
-        title: "{{Diagnostic de Couverture}}",
-        message: modalHtml,
-        size: "large",
-        className: "modal-diagnostic",
-        onEscape: true,
-        backdrop: true
-      });
-
-      // Force modal width for large screens
-      $('.modal-diagnostic .modal-dialog').css('width', '90%').css('max-width', '1200px');
-
-      // Bind accordion on initial render
-      bindAccordion('#div_diagnosticTable');
-
-      // Story 4.6 — AC 6 / AC 7 : ouverture ciblée depuis la home via badge Écart.
-      // Si window.jeedom2haHomeDiagnosticTarget est présent, cibler l'équipement correspondant.
-      var homeTarget = window.jeedom2haHomeDiagnosticTarget || null;
-      window.jeedom2haHomeDiagnosticTarget = null; // consommer la cible une seule fois
-      if (homeTarget && homeTarget.eq_id) {
-        var targetEqId = String(homeTarget.eq_id);
-        setTimeout(function() {
-          var $container = $('#div_diagnosticTable');
-          var $targetRow = $container.find('.diag-expandable[data-eq-id="' + targetEqId + '"]');
-          if ($targetRow.length > 0) {
-            // Scroll vers la ligne
-            var rowTop = $targetRow.position() ? $targetRow.position().top : 0;
-            var scrollPos = $container.scrollTop() + rowTop - 40;
-            $container.scrollTop(Math.max(0, scrollPos));
-            // Déplier la ligne (utilise l'accordéon existant)
-            $targetRow.trigger('click');
-            // Mise en évidence visuelle temporaire
-            $targetRow.addClass('j2ha-diag-target-highlight');
-            setTimeout(function() {
-              $targetRow.removeClass('j2ha-diag-target-highlight');
-            }, 2500);
-          }
-          // AC 7 : si la cible n'est pas trouvée, la modal reste ouverte en mode général sans erreur.
-        }, 150);
-      }
-
-      $('#in_searchDiagnostic').off('keyup').on('keyup', function() {
-         var val = $(this).val();
-         $('#div_diagnosticTable').html(renderTable(val));
-         // Re-bind accordion after re-render
-         bindAccordion('#div_diagnosticTable');
-      });    }
-  });
-});
