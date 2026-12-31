@@ -6,7 +6,7 @@
 
 ---
 
-# On publication — v1.3.0 — First version distributed through the GitHub source
+# 2026-12-31 — v1.3.0 — First version distributed through the GitHub source
 
 - First version distributed through the GitHub source of Jeedom. Debian 12 and Jeedom 4.5 are the minimum required
 - Redesigned interface: the state of the house can be read at a glance, an « À faire » (To do) list shows what needs an action, and a tree with search gives access to each room and each device
