@@ -6,6 +6,13 @@
 
 ---
 
+# 2026-12-29 — Connection to the broker: « Vérifier le certificat » (Verify certificate) is ticked by default
+
+- New installation: the box « Vérifier le certificat » (Verify certificate) is shown ticked, which is what the plugin applies. Before, it was shown unticked, and the first save turned the verification off without saying so. « Réinitialiser le formulaire » (Reset the form) also ticks it again.
+- **If you use TLS, check this box** in the plugin configuration: it may have been unticked without your knowledge. The plugin cannot tell, so it does not change your setting. Leave it unticked if the certificate of the broker is self-signed.
+
+---
+
 # 2026-12-29 — First start: the guide really opens by itself
 
 - On a Jeedom without any device, or with no device published yet, the start guide now opens by itself. Its step 4 is no longer « Fait » (Done) as long as nothing is published.

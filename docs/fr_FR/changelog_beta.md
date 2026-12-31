@@ -6,6 +6,13 @@
 
 ---
 
+# 2026-12-29 — Connexion au broker : « Vérifier le certificat » est cochée par défaut
+
+- Nouvelle installation : la case « Vérifier le certificat » est affichée cochée, comme le plugin l'applique. Avant, elle s'affichait décochée, et le premier enregistrement désactivait la vérification sans le dire. « Réinitialiser le formulaire » la recoche aussi.
+- **Si vous utilisez TLS, vérifiez cette case** dans la configuration du plugin : elle a pu être décochée à votre insu. Le plugin ne peut pas le savoir et ne change donc pas votre réglage. Laissez-la décochée si le certificat du broker est auto-signé.
+
+---
+
 # 2026-12-29 — Premier démarrage : le guide s'ouvre vraiment tout seul
 
 - Sur un Jeedom sans équipement, ou dont aucun équipement n'est encore publié, le guide de démarrage s'ouvre maintenant de lui-même. Son étape 4 n'est plus « Fait » tant que rien n'est publié.

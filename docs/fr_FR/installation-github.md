@@ -84,7 +84,7 @@ Pour un plugin installé depuis GitHub, Jeedom affiche comme version une longue 
 
 ## Mise à jour et retour arrière
 
-> Ces procédures sont décrites ici ; elles n'ont pas fait l'objet d'un test sur une installation réelle à la date de rédaction.
+> La mise à jour a été essayée sur un Jeedom 4.6.2 neuf. Le retour arrière, lui, n'a pas été testé sur une installation réelle.
 
 **Avant toute mise à jour**, faites une sauvegarde de Jeedom (**Réglages → Système → Sauvegardes**). Vous pouvez aussi garder une copie du dossier du plugin, **en dehors de `/var/www/html/plugins/`** pour que Jeedom ne la prenne pas pour un plugin :
 
@@ -93,6 +93,8 @@ sudo cp -a /var/www/html/plugins/jeedom2ha ~/jeedom2ha.sauvegarde
 ```
 
 **Mise à jour** : ouvrez **Réglages → Système → Centre de mise à jour** et cliquez sur **« Vérifier les mises à jour »**. Quand la branche `stable` a changé, la ligne jeedom2ha propose **« Mettre à jour »**. Relancez ensuite les dépendances si Jeedom le demande, puis vérifiez que le démon est « OK ».
+
+> **Après une mise à jour ou une réactivation du plugin, le démon est arrêté.** Jeedom ne le relance qu'à son contrôle, toutes les 5 minutes : attendez jusqu'à 5 minutes, ou démarrez-le vous-même dans la zone « Démon » de la page de configuration du plugin. Pendant ce temps, vos équipements sont indisponibles dans Home Assistant.
 
 **Retour arrière** : Jeedom ne propose pas de revenir à la version précédente depuis cette page. Deux possibilités :
 
@@ -147,10 +149,12 @@ Suivez cet ordre : le plugin ne retire rien de Home Assistant quand vous le dés
 
 1. **Retirez d'abord tout de Home Assistant.** Le plugin et son démon doivent être actifs, et MQTT connecté. Sur la page du plugin, ouvrez le menu **« ⋯ »**, choisissez **« Supprimer tout de Home Assistant… »**, puis confirmez. Les équipements et les scénarios publiés sont retirés. Leur historique, les tableaux de bord et les automatisations qui les utilisent seront touchés.
    Si vous avez coché **« Publier la santé de Jeedom »**, décochez aussi cette case dans la configuration du plugin et enregistrez : l'action précédente ne retire pas l'appareil « Santé de Jeedom ».
-2. **Désinstallez ensuite le plugin** dans Jeedom, depuis **Plugins → Gestion des plugins → jeedom2ha**.
+2. **Désinstallez ensuite le plugin** dans Jeedom, depuis **Plugins → Gestion des plugins → jeedom2ha**. **Ne cliquez pas sur « Appliquer (n) »**, que la page du plugin propose après l'étape 1 : tout serait publié de nouveau. Jeedom ne rappelle pas l'étape 1 au moment de désinstaller.
 3. **Supprimez enfin l'appareil du pont**, qui reste dans Home Assistant : ouvrez **Paramètres › Appareils et services › MQTT**, puis supprimez l'appareil **« Jeedom (jeedom2ha) »**.
 
 > **Sans l'étape 1**, les entités restent dans Home Assistant, indisponibles. **Désactiver le plugin ne suffit pas** : une simple désactivation ne supprime rien dans Home Assistant.
+
+Après une désinstallation complète, il reste des messages conservés sur le broker (`jeedom2ha/<id>/state` et `jeedom2ha/<id>/availability`) et les journaux du plugin dans Jeedom, sans conséquence dans Home Assistant.
 
 ---
 
