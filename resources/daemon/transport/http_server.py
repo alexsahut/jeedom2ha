@@ -7,6 +7,7 @@ import asyncio
 import dataclasses
 import json
 import logging
+import math
 import os
 import socket
 import ssl
@@ -2315,11 +2316,23 @@ def _publish_scenario_availability(mqtt_bridge: MqttBridge, scenario_id: int, is
     return ok
 
 
+def _jeedom_read_at(read_at_wall: Any, received_at: float) -> float:
+    """Instant monotone de la lecture de Jeedom, d'après l'heure relevée par le PHP AVANT de lire.
+
+    Le PHP et le démon tournent sur la même machine : l'âge de la lecture se calcule avec l'horloge système.
+    Lire toute la topologie prend une à plusieurs secondes : un événement reçu pendant cette lecture est plus
+    récent qu'elle, même s'il arrive avant la requête. Heure absente, illisible ou future : ``received_at``
+    (arrivée de la requête), jamais plus tard.
+    """
+    if isinstance(read_at_wall, bool) or not isinstance(read_at_wall, (int, float)) or not math.isfinite(read_at_wall):
+        return received_at
+    return min(received_at, time.monotonic() - (time.time() - read_at_wall))
+
+
 async def _do_handle_action_sync(request: web.Request) -> web.Response:
     """Serialize sync with HA actions; rescans fail fast, service syncs wait briefly."""
-    # Story 24.15 (revue Codex) — instant de la lecture de Jeedom, relevé à l'arrivée de la
-    # requête (avant l'attente du verrou) : les événements reçus avant sont plus anciens que
-    # la topologie de cette synchro et sont remplacés par elle (``reconcile_fresh_read``).
+    # Story 24.15 (revue Codex) — arrivée de la requête, relevée avant l'attente du verrou. Borne haute de
+    # l'instant de lecture de Jeedom, ramenée à l'heure réelle de lecture dans le corps (``_jeedom_read_at``).
     try:
         request["jeedom2ha_sync_read_at"] = time.monotonic()
     except TypeError:
@@ -2371,6 +2384,7 @@ async def _do_handle_action_sync_body(request: web.Request) -> web.Response:
         sync_read_at = time.monotonic()
     data = await request.json()
     payload = data.get("payload", {})
+    sync_read_at = _jeedom_read_at(payload.get("topology_read_at"), sync_read_at)
 
     # Story 4.3 — Extraire et valider confidence_policy avant de traiter la topologie
     sync_config = payload.get("sync_config", {})
@@ -2546,7 +2560,7 @@ async def _do_handle_action_sync_body(request: web.Request) -> web.Response:
         if state_sync is not None and callable(getattr(state_sync, "reconcile_fresh_read", None)):
             state_sync.reconcile_fresh_read(decision, sync_read_at)
         if state_sync is not None and mqtt_bridge and mqtt_bridge.is_connected:
-            await state_sync.publish_initial_states(decision)
+            await state_sync.publish_initial_states(decision, sync_read_at)
 
         previous_local_supported = bool(getattr(previous_decision, "local_availability_supported", False))
         previous_local_topic = getattr(previous_decision, "eqlogic_availability_topic", None)
@@ -5301,6 +5315,8 @@ async def _handle_action_execute(request: web.Request) -> web.Response:
     # Story 19.5 (AC7) — absent, `[]` (tableau PHP vide) ou invalide => None : comportement
     # 19-4 inchangé (aucun état initial publié au clic).
     fresh_values: Optional[Dict[int, Any]] = None
+    # Les valeurs du clic sont lues par le PHP avant l'envoi : même règle que la synchro.
+    fresh_since = _jeedom_read_at(body.get("current_values_read_at"), fresh_since)
     raw_current_values = body.get("current_values")
     if isinstance(raw_current_values, dict) and raw_current_values:
         coerced: Dict[int, Any] = {}

@@ -1098,8 +1098,8 @@ def test_the_php_relay_sends_read_null_alarm_infos_apart():
 @pytest.mark.parametrize("which", ["reconnect", "birth"])
 async def test_end_to_end_click_reading_enable_at_null_keeps_the_alarm_unknown(cli, app, which):
     """Du payload PHP réel jusqu'au démon : Actif=1 (synchro) -> clic lit Actif à null -> Mode -> inconnu."""
-    payload = _php_click_payload()
     assert (await cli.post("/action/sync", json=_sync_body(), headers=HEADERS)).status == 200
+    payload = _php_click_payload()  # le clic lit Jeedom après la synchro (heure de lecture transmise)
     bridge = app["mqtt_bridge"]
     assert _alarm_states(bridge)[-1] == "armed_away"
     await _publier(cli, payload)

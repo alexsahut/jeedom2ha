@@ -544,7 +544,9 @@ class StateSynchronizer:
                     })
         return targets
 
-    async def publish_initial_states(self, decision: PublicationDecision) -> int:
+    async def publish_initial_states(
+        self, decision: PublicationDecision, read_at: Optional[float] = None,
+    ) -> int:
         """Publish the current Jeedom value (snapshot) for a just-published eqLogic.
 
         AC#2 — at (re)publication of a vague-1 entity, emit its current known value
@@ -552,10 +554,20 @@ class StateSynchronizer:
         AC#5 — only entities whose discovery actually succeeded are fed (gated on each
         candidate's ``publication_decision_ref.discovery_published``). Must run AFTER
         discovery so HA does not drop the state. Returns the count published.
+
+        ``read_at``: monotonic time at which Jeedom was read for this topology. An event
+        received after it is more recent than the topology value and wins, at the time of
+        sending (a full sync lasts seconds). Without it, a stop received during the sync was
+        published ``idle`` and then overwritten by the older ``heating``, until the next change.
         """
-        published, _failed = await self._publish_initial_states_loop(
-            decision, lambda eq_id, binding: binding.current_value,
-        )
+        def _resolve(eq_id: Any, binding: _Binding) -> Any:
+            if read_at is not None and binding.cmd_id is not None:
+                event = self._pending_click_values.get((eq_id, binding.cmd_id))
+                if event is not None and event[0] > read_at:
+                    return event[1]
+            return binding.current_value
+
+        published, _failed = await self._publish_initial_states_loop(decision, _resolve)
         return published
 
     async def publish_click_states(

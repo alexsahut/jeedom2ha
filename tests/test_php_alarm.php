@@ -91,7 +91,7 @@ class cmd {
         return array();
     }
 }
-class jeeObject { public static function all() { return array(); } }
+class jeeObject { public static function all() { $GLOBALS['j2ha_first_read_at'] = microtime(true); return array(); } }
 class config {
     public static function byKey($k, $plugin = 'core', $def = '', $forceFresh = false) {
         $key = $plugin . '::' . $k;
@@ -181,6 +181,8 @@ $GLOBALS['j2ha_eqs'] = array(
 );
 $GLOBALS['j2ha_writes'] = array();
 $topology = jeedom2ha::getFullTopology();
+check('heure de lecture : relevée avant la première lecture de Jeedom', is_float($topology['topology_read_at'] ?? null)
+  && $topology['topology_read_at'] <= $GLOBALS['j2ha_first_read_at']);
 $byId = array();
 foreach ($topology['eq_logics'] as $eq) { $byId[$eq['id']] = $eq; }
 check('alarme : alarm_mode_config exporté tel quel', ($byId[900]['alarm_mode_config'] ?? null) === array('SetModePresent' => '9105|mode jour', 'SetModeAbsent' => '9104|mode total', 'SetModeNuit' => '9106|mode nuit'));
