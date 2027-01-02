@@ -1135,7 +1135,9 @@ class jeedom2ha extends eqLogic {
    * Strictement Read-Only : utilise le cache pour les valeurs, jamais execCmd.
    */
   public static function getFullTopology(): array {
-    $result = array('objects' => array(), 'eq_logics' => array());
+    // Heure relevée AVANT toute lecture : le démon garde les événements reçus pendant la lecture (plus récents que
+    // les valeurs ci-dessous), au lieu de les écraser par une valeur périmée.
+    $result = array('topology_read_at' => microtime(true), 'objects' => array(), 'eq_logics' => array());
 
     // 1. Objects Jeedom (contexte spatial / suggested_area)
     $homekitRoomRaw = array(); // Story 24.1 — configuration.sendToHomebridge brute par pièce (lecture seule)

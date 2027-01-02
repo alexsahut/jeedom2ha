@@ -164,9 +164,11 @@ function jeedom2ha_dispatch_action_relay(
 
     // AC2/AC3 — lecture au clic, publier seulement, après la sonde et avant l'action.
     if ($intention === 'publier' && $collectClickValues !== null) {
+        $clickReadAt = microtime(true); // avant la lecture : un événement reçu pendant est plus récent
         $clickValues = $collectClickValues();
         if ($clickValues !== null) {
             $params['current_values'] = $clickValues;
+            $params['current_values_read_at'] = $clickReadAt;
         }
     }
 

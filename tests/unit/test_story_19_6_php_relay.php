@@ -93,12 +93,16 @@ $probeStatus = function (int $t, int $a) use (&$calls) {
     $calls[] = 'status';
     return ['status' => 'ok'];
 };
-$collectClickValues = function () use (&$calls) {
+$clickStartedAt = null;
+$sentParams = null;
+$collectClickValues = function () use (&$calls, &$clickStartedAt) {
     $calls[] = 'click';
+    $clickStartedAt = microtime(true);
     return ['30001' => '21.5'];
 };
-$callAction = function (array $params, int $timeout) use (&$calls) {
+$callAction = function (array $params, int $timeout) use (&$calls, &$sentParams) {
     $calls[] = 'action';
+    $sentParams = $params;
     return ['status' => 'ok', 'result' => []];
 };
 $realign = function (array $result) use (&$calls) {
@@ -113,6 +117,8 @@ $result = jeedom2ha_dispatch_action_relay('publier', ['intention' => 'publier', 
 
 assert_eq('ordre : status puis click puis action puis realign', ['status', 'click', 'action', 'realign'], array_values(array_filter($calls, function ($c) { return strpos($c, 'log:') !== 0; })));
 assert_eq('résultat renvoyé au relais', ['status' => 'ok', 'result' => []], $result);
+assert_eq('heure de lecture transmise, relevée avant la lecture des valeurs', true,
+    is_float($sentParams['current_values_read_at'] ?? null) && $sentParams['current_values_read_at'] <= $clickStartedAt);
 
 // ---------------------------------------------------------------------------
 // AC3 — démon injoignable au statut préalable : message actuel, pas d'action

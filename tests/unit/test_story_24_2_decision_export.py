@@ -436,7 +436,7 @@ async def test_state_source_streamed_optimistic_none(cli, app):
         {"eq_id": 1, "cmd_id": 13, "ha_type": "light", "state_topic": "jeedom2ha/1/state"},
     ])
     app["state_synchronizer"] = state_sync
-    state_sync.publish_initial_states = MagicMock(side_effect=lambda decision: _async(0))
+    state_sync.publish_initial_states = MagicMock(side_effect=lambda decision, read_at=None: _async(0))
     await _sync(cli)
     doc = await _route_doc(cli)
     assert _eq_row(doc, 1)["entities"][0]["state_source"] == "streamed"
